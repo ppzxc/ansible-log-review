@@ -16,6 +16,13 @@ options:
     description: The C(log_review_openbao) inventory block (no secrets).
     type: dict
     required: true
+  hosts:
+    description:
+      - Inventory host names whose registered account names are read (C(account_names), names only, no secrets).
+      - A host without an asset declaration is left out of C(account_names).
+    type: list
+    elements: str
+    default: []
 """
 
 from typing import Any
@@ -24,7 +31,7 @@ from ansible.errors import AnsibleLookupError
 from ansible.plugins.lookup import LookupBase
 from ansible.utils.display import Display
 from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import OpenBaoError, Reader
-from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import load_settings
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import load_account_names, load_settings
 
 display = Display()
 
@@ -32,7 +39,10 @@ display = Display()
 class LookupModule(LookupBase):  # type: ignore[misc]
     def run(self, terms: list[Any], variables: dict[str, Any] | None = None, **kwargs: Any) -> list[Any]:
         try:
-            return [load_settings(Reader(kwargs.get("config")))]
+            reader = Reader(kwargs.get("config"))
+            settings = load_settings(reader)
+            settings["account_names"] = load_account_names(reader, [str(h) for h in kwargs.get("hosts") or []])
+            return [settings]
         except OpenBaoError as exc:
             display.error(str(exc))  # 사유(문서 경로·키 이름)는 no_log와 무관하게 보인다. 값은 없다.
             raise AnsibleLookupError(str(exc)) from None

@@ -43,7 +43,7 @@ JUDGES: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = registry("JUDGES
 
 def _status_label(status: str, reason: str) -> str:
     label = STATUS_LABELS.get(status, status)
-    if status in (UNAVAILABLE, FAILED) and reason:
+    if status in (PARTIAL, UNAVAILABLE, FAILED) and reason:
         return f"{label}({reason})"
     return label
 

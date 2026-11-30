@@ -15,6 +15,20 @@
           {%- if hostvars[h].ansible_host is defined -%}{%- set _ = d.update({hostvars[h].ansible_host: h}) -%}{%- endif -%}
           {%- endfor -%}
           {{ d }}
+        _ref: "{{ log_review_reference | default({}, true) }}"
+        # 호스트별 등록 계정 이름(비밀 없음): 인벤토리 accounts + OpenBao 선언 문서의 이름. 둘 다 없으면 none(선언 없음, root만 허용 아님).
+        _account_src: >-
+          {%- set d = {} -%}
+          {%- for h in groups['log_review_hosts'] | default([]) -%}
+          {%- set hv = hostvars[h] -%}
+          {%- set names = (log_review_account_names | default({})).get(h) -%}
+          {%- set _ = d.update({h: {
+                'accounts': ((hv.accounts | default([])) + (names | default([], true))) if (hv.accounts is defined or names is not none) else none,
+                'admin_users': hv.admin_users | default([]),
+                'bootstrap': hv.bootstrap_account | default(''),
+                'agents_only': h in (groups['log_review_agents_only'] | default([]))}}) -%}
+          {%- endfor -%}
+          {{ d }}
       ansible.builtin.set_fact:
         log_review_model: >-
           {{ _results | ppzxc.log_review.log_review_model({
@@ -30,6 +44,14 @@
                    'hosts': groups['log_review_hosts'] | default([]),
                    'devices': (groups['log_review_fortigate'] | default([])) + (groups['log_review_switches'] | default([])),
                  },
+                 'accounts': {
+                   'hosts': _account_src | ppzxc.log_review.log_review_account_hosts(_ref.host_accounts | default({})),
+                   'business_hours': log_review_business_hours,
+                   'holidays': _ref.holidays | default(log_review_holidays),
+                   'failure_threshold': log_review_failure_threshold | int,
+                   'failure_window_minutes': log_review_failure_window_minutes | int,
+                 },
+                 'personal_info_systems': _ref.personal_info_systems | default(none),
                  'sources': {
                    'reference': log_review_reference,
                    'managed_addresses': _managed,

@@ -9,6 +9,7 @@ import pytest
 from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import OpenBaoError, Reader
 from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import (
     config_problems,
+    load_account_names,
     load_settings,
 )
 
@@ -30,14 +31,61 @@ BAD_DOCS = [
     {**OK, "device_admin_accounts": [{"device": "ns1", "accounts": ["a", "a"]}]},
     {**OK, "internal_addresses": [{"address": "192.0.2.1"}]},
     "not a map",
+    {**OK, "holidays": {"2026": ["2026-1-1"]}},
+    {**OK, "holidays": {"26": ["2026-01-01"]}},
+    {**OK, "holidays": {"2026": ["2026-01-01", "2026-01-01"]}},
+    {**OK, "holidays": ["2026-01-01"]},
+    {**OK, "host_accounts": {"host-a": ["a", "a"]}},
+    {**OK, "host_accounts": {"host-a": "alice"}},
+]
+GOOD_ACCOUNT_DOCS = [
+    {**OK, "holidays": {"2026": ["2026-01-01"], "2027": []}},
+    {**OK, "host_accounts": {"host-a": ["alice"], "host-b": []}},
 ]
 
 
 @pytest.mark.spec("BAO-005")
-@pytest.mark.parametrize("doc", [GOOD, {"normal_sources": [{"address": "2001:db8::1/64"}]}, *BAD_DOCS])
+@pytest.mark.parametrize(
+    "doc", [GOOD, {"normal_sources": [{"address": "2001:db8::1/64"}]}, *GOOD_ACCOUNT_DOCS, *BAD_DOCS]
+)
 def test_the_config_check_agrees_with_the_schema(doc):
     valid = jsonschema.Draft202012Validator(SCHEMA).is_valid(doc)
     assert (config_problems(doc) == []) is valid
+
+
+@pytest.mark.spec("ACC-012")
+@pytest.mark.parametrize("doc", GOOD_ACCOUNT_DOCS)
+def test_the_reference_document_may_carry_holidays_and_per_host_allowed_accounts(doc):
+    assert config_problems(doc) == []
+
+
+@pytest.mark.spec("ACC-013")
+def test_account_names_come_from_the_asset_declaration_and_credentials_names_only():
+    store = default_store()
+    store["inventory/assets/host-a"] = {
+        "access": {"admin_credentials": ["ops", "audit"], "bootstrap_credential": "boot"}
+    }
+    store["inventory/assets/host-b"] = {"hostname": "no-access-section"}
+    for cred, user in (("ops", "ops1"), ("audit", "auditor"), ("boot", "deploy")):
+        store[f"secrets/assets/host-a/credentials/{cred}"] = {"username": user, "password": "never-read-out"}
+    with FakeOpenBao(store, approle=True) as bao:
+        names = load_account_names(Reader({"addr": bao.url}, env=ENV), ["host-a", "host-b", "host-c"])
+    # 선언이 없는 호스트(access 절 없음, 문서 없음)는 빠진다: 'root만 허용'이 아니라 '선언 없음'이다.
+    assert names == {"host-a": ["auditor", "deploy", "ops1"]}
+    assert "never-read-out" not in str(names)
+
+
+@pytest.mark.spec("ACC-013")
+def test_an_unreadable_credential_fails_instead_of_dropping_the_host():
+    store = default_store()
+    store["inventory/assets/host-a"] = {"access": {"admin_credentials": ["ops"]}}
+    store["secrets/assets/host-a/credentials/ops"] = {"username": "ops1"}
+    denied = ["secrets/assets/host-a/credentials/ops"]
+    with (
+        FakeOpenBao(store, approle=True, deny=denied) as bao,
+        pytest.raises(OpenBaoError, match="secrets/assets/host-a/credentials/ops"),
+    ):
+        load_account_names(Reader({"addr": bao.url}, env=ENV), ["host-a"])
 
 
 @pytest.mark.spec("BAO-005")
