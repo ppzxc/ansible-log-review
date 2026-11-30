@@ -1,5 +1,5 @@
 [project]
-name = "log-review"
+name = "ansible-log-review"
 version = "0.1.0"
 description = "월간 로그 점검(ISMS-P 2.9.5) Log Review Report Ansible playbook 프로젝트와 순수 Python 판정 엔진"
 requires-python = ">=3.12"

@@ -9,6 +9,6 @@ authors:
 description: 월간 로그 점검 Log Review Report 롤과 순수 Python 판정 엔진
 license: ["GPL-3.0-or-later"]
 tags: ["security", "audit", "tools"]
-repository: https://github.com/ppzxc/log-review
+repository: https://github.com/ppzxc/ansible-log-review
 build_ignore:
   - "**/__pycache__"

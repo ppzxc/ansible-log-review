@@ -1,4 +1,4 @@
-# log-review
+# ansible-log-review
 
 월간 로그 점검(ISMS-P 2.9.5)의 증적 **Log Review Report**를 만든다. 전월 KST 달력 한 달의 OpenObserve 로그를 읽어 A4 HTML 보고서 한 부를 로컬 실행 디렉터리에 쓴다.
 infra-automation Host Audit에서 분리한 저장소이고 구조는 `ppzxc/vulnerability`를 따른다(`docs/adr/0001`).

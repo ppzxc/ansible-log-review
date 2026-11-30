@@ -643,7 +643,7 @@ wheels = [
 ]
 
 [[package]]
-name = "log-review"
+name = "ansible-log-review"
 version = "0.1.0"
 source = { virtual = "." }
 
