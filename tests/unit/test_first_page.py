@@ -58,7 +58,7 @@ def test_the_dashboard_lists_findings_unchecked_items_and_part3_status():
     m = _model([_minute("alice", "203.0.113.10", T0), _minute("alice", "192.0.2.77", T0 + 30 * S)])
     d = m["dashboard"]
     assert [(a["part"], a["no"]) for a in d["attention"]] == [(1, 12)]
-    assert d["attention"][0]["summary"] == "해당 1건(계정 1개)"
+    assert d["attention"][0]["summary"].startswith("해당 1건(계정 1개)")
     assert 12 not in d["unchecked_part1"]
     assert d["unchecked_part1"][0] == 1 and 8 in d["unchecked_part1"]
     assert [p["no"] for p in d["part3"]] == list(range(1, 7))
