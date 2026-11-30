@@ -8,3 +8,11 @@ log_review_signoff_roles:
 log_review_reference: null
 log_review_multi_source_window_seconds: 120
 log_review_multi_source_min_sources: 2
+# 3부 로그 관리 기준(원본 기본값). docs/spec/status.md
+# - retention_days: 저장소가 선언한 로그 종류별 보존 일수. 서버의 실제 값은 _search로 읽을 수 없어 점검자가 화면에서 대조한다.
+# - personal_info_system: 수집 대상에 개인정보처리시스템이 있으면 true(접속기록 2년 기준).
+# - time_sync_max_offset_ms: 시각 오차 기준(1초).
+log_review_log_management:
+  retention_days: {security_logs: 365, system_logs: 365, backup_logs: 365}
+  personal_info_system: false
+  time_sync_max_offset_ms: 1000
