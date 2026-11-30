@@ -44,7 +44,14 @@ addopts = "-p no:cacheprovider --strict-markers"
 [tool.ruff]
 line-length = 120
 target-version = "py312"
-extend-exclude = ["collections/ansible_collections/community", "collections/ansible_collections/ansible"]
+# golden 특성화 캡처(scripts/capture_golden_log_review.py, tests/golden/)는 원본 코드·스타일을 그대로 옮긴 산출물이라 서식·lint 대상에서 뺀다.
+# 동작은 tests/golden/log_review/test_golden_fixtures.py가 고정한다.
+extend-exclude = [
+  "collections/ansible_collections/community",
+  "collections/ansible_collections/ansible",
+  "scripts/capture_golden_log_review.py",
+  "tests/golden",
+]
 
 [tool.ruff.lint]
 select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
@@ -70,7 +77,7 @@ mypy_path = "collections"
 explicit_package_bases = true
 namespace_packages = true
 files = ["collections/ansible_collections/ppzxc/log_review/plugins", "scripts", "tests"]
-exclude = ["collections/ansible_collections/(community|ansible)/"]
+exclude = ["collections/ansible_collections/(community|ansible)/", "scripts/capture_golden_log_review.py"]
 
 [[tool.mypy.overrides]]
 module = ["ansible.*"]
