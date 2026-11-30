@@ -51,6 +51,8 @@ select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
 ignore = [
   "PLR2004", # 테스트의 기대값 리터럴
   "PLR0913", # 필터 어댑터는 Ansible 인자 순서를 그대로 받는다
+  "PLR0917",
+  "E501",    # 한글 문장은 표시 폭이 넓어 줄 길이 기준이 맞지 않는다(서식은 ruff format이 맞춘다)
   "RUF001",  # 한국어 문장 부호(·, —)
   "RUF002",
   "RUF003",
@@ -78,3 +80,4 @@ ignore_missing_imports = true
 module = ["tests.*"]
 disallow_untyped_defs = false
 disallow_any_generics = false
+disallow_untyped_calls = false
