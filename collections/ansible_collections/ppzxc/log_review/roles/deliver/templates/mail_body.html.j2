@@ -1,36 +1,77 @@
-{#- Log Review 메일 본문. 메일 문서(log_review_mail_doc)를 그리기만 한다. <table>과 style=""만 쓴다(<style>·이미지·SVG 없음). -#}
+{#- Log Review 메일 본문: 대시보드 한 장(A4 한 장 분량). 메일 문서(log_review_mail_doc)를 그리기만 한다. <table>과 style=""만 쓴다(<style>·이미지·SVG 없음).
+    항목 요약문(계정·출발지가 들어갈 수 있다)은 싣지 않고 항목 이름·번호·상태만 보인다(첨부 보고서에 있다). -#}
 {%- set d = log_review_mail_doc -%}
+{%- set b = d.dashboard -%}
 {%- set font = "font-family:'Malgun Gothic','Apple SD Gothic Neo','Noto Sans KR',Arial,sans-serif;" -%}
+{%- set color = {"auto": "#067647", "partial": "#b54708", "manual": "#175cd3", "unavailable": "#667085", "failed": "#b42318"} -%}
+{%- set failed = (d.counts | selectattr("key", "equalto", "failed") | map(attribute="count") | list | first) | default(0) -%}
 <!DOCTYPE html>
 <html lang="ko">
 <head><meta charset="utf-8"><title>Log Review Report</title></head>
-<body style="margin:0;padding:16px;background:#f2f4f7;{{ font }}">
-<table role="presentation" width="640" cellpadding="0" cellspacing="0" border="0" style="width:640px;max-width:100%;background:#ffffff;border:1px solid #d0d5dd;{{ font }}">
-  <tr><td style="padding:16px 20px;background:#101828;color:#ffffff;font-size:18px;font-weight:bold;">Log Review Report</td></tr>
-  <tr><td style="padding:12px 20px;font-size:13px;color:#344054;line-height:1.7;">
-    <b>실행 ID</b> {{ d.run_id | e }} ({{ d.run_kind | e }})<br>
-    <b>점검 기간</b> {{ d.period | e }}<br>
+<body style="margin:0;padding:12px;background:#f2f4f7;{{ font }}">
+<table role="presentation" width="680" cellpadding="0" cellspacing="0" border="0" style="width:680px;max-width:100%;background:#ffffff;border:1px solid #d0d5dd;{{ font }}">
+  <tr><td style="padding:14px 20px;background:#101828;color:#ffffff;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="width:100%;"><tr>
+      <td style="font-size:18px;font-weight:bold;color:#ffffff;">Log Review Report <span style="font-size:12px;font-weight:bold;background:#ffffff;color:#101828;padding:2px 8px;">{{ {"scheduled": "정기", "on_demand": "수시"}.get(d.run_kind, d.run_kind) | e }}</span></td>
+      <td align="right" style="font-size:12px;color:#d0d5dd;">{{ d.period | e }}</td>
+    </tr></table>
+    <div style="font-size:11px;color:#98a2b3;padding-top:4px;">실행 ID {{ d.run_id | e }}</div>
+  </td></tr>
+{% if d.report %}
+  <tr><td style="padding:10px 20px;font-size:13px;font-weight:bold;color:#ffffff;background:{{ '#b42318' if failed else '#067647' }};">
+    {{ ('조회 실패 ' ~ failed ~ '건 — 확인이 필요합니다') if failed else '조회 실패 없음' }}
+  </td></tr>
+{% else %}
+  <tr><td style="padding:10px 20px;font-size:13px;color:#ffffff;background:#b42318;"><b>보고서 작성 실패</b> 첨부 없음 — {{ d.problem | e }}</td></tr>
+{% endif %}
+{% if d.counts %}
+  <tr><td style="padding:12px 14px 4px 14px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="6" border="0" style="width:100%;table-layout:fixed;"><tr>
+{% for c in d.counts %}
+      <td align="center" width="20%" style="border:1px solid #eaecf0;border-top:4px solid {{ color.get(c.key, '#667085') }};padding:8px 2px;">
+        <div style="font-size:26px;font-weight:bold;line-height:1.1;color:{{ color.get(c.key, '#667085') }};">{{ c.count }}</div>
+        <div style="font-size:12px;color:#344054;padding-top:2px;">{{ c.label | e }}</div>
+      </td>
+{% endfor %}
+    </tr></table>
+  </td></tr>
+{% endif %}
+  <tr><td style="padding:8px 14px 4px 14px;">
+    <table role="presentation" width="100%" cellpadding="0" cellspacing="6" border="0" style="width:100%;table-layout:fixed;"><tr>
+      <td valign="top" width="50%" style="vertical-align:top;border:1px solid #eaecf0;padding:8px 10px;">
+        <div style="font-size:12px;font-weight:bold;color:#101828;padding-bottom:4px;">확인 필요 항목</div>
+{% if b.attention %}
+{% for a in b.attention %}
+        <div style="font-size:12px;color:#344054;line-height:1.6;"><span style="color:#b42318;">●</span> {{ a.part }}부 {{ a.no }}번 {{ a.title | e }}</div>
+{% endfor %}
+{% if b.attention_more %}
+        <div style="font-size:12px;color:#667085;line-height:1.6;">외 {{ b.attention_more }}건은 첨부 보고서를 본다</div>
+{% endif %}
+{% else %}
+        <div style="font-size:12px;color:#667085;">없음</div>
+{% endif %}
+{% if b.unchecked_part1 %}
+        <div style="font-size:11px;color:#667085;padding-top:6px;">점검하지 못한 1부 항목: {{ b.unchecked_part1 | join(', ') }}번</div>
+{% endif %}
+      </td>
+      <td valign="top" width="50%" style="vertical-align:top;border:1px solid #eaecf0;padding:8px 10px;">
+        <div style="font-size:12px;font-weight:bold;color:#101828;padding-bottom:4px;">3부 로그 관리 상태</div>
+{% for i in b.part3 %}
+        <div style="font-size:12px;color:#344054;line-height:1.6;">{{ i.no }}. {{ i.title | e }} <b style="color:{{ color.get(i.status, '#667085') }};">{{ i.status_label | e }}</b></div>
+{% else %}
+        <div style="font-size:12px;color:#667085;">내용 없음</div>
+{% endfor %}
+      </td>
+    </tr></table>
+  </td></tr>
+  <tr><td style="padding:8px 20px 4px 20px;font-size:12px;color:#344054;line-height:1.7;border-top:1px solid #eaecf0;">
 {% if d.report %}
     <b>보고서</b> {{ d.report.file_name | e }}<br>
-    <b>SHA-256</b> <span style="font-family:Consolas,'Courier New',monospace;word-break:break-all;">{{ d.report.sha256 | e }}</span><br>
-{% else %}
-    <b style="color:#b42318;">보고서 작성 실패</b> 첨부 없음 — {{ d.problem | e }}<br>
+    <b>SHA-256</b> <span style="font-family:Consolas,'Courier New',monospace;font-size:11px;word-break:break-all;">{{ d.report.sha256 | e }}</span><br>
 {% endif %}
     <b>원본 보관</b> {{ d.archive | e }}
   </td></tr>
-{% if d.counts %}
-  <tr><td style="padding:4px 20px 12px 20px;">
-    <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-collapse:collapse;">
-{% for c in d.counts %}
-      <tr>
-        <td style="padding:6px 8px;border-bottom:1px solid #eaecf0;font-size:13px;color:#344054;">{{ c.label | e }}</td>
-        <td align="right" style="padding:6px 8px;border-bottom:1px solid #eaecf0;font-size:13px;font-weight:bold;color:#101828;">{{ c.count }}</td>
-      </tr>
-{% endfor %}
-    </table>
-  </td></tr>
-{% endif %}
-  <tr><td style="padding:8px 20px 16px 20px;font-size:11px;color:#667085;">이 메일은 로그 점검(읽기 전용)이 자동으로 보냈습니다. 첨부의 SHA-256이 보관 원본과 같은지 확인할 수 있습니다. 보고서의 최종 판정·소견·조치 칸과 서명란은 비어 있습니다.</td></tr>
+  <tr><td style="padding:6px 20px 12px 20px;font-size:11px;color:#667085;">이 메일은 로그 점검(읽기 전용)이 자동으로 보냈습니다. 항목별 근거는 첨부 보고서를 봅니다. 첨부의 SHA-256이 보관 원본과 같은지 확인할 수 있습니다. 보고서의 최종 판정·소견·조치 칸과 서명란은 비어 있습니다.</td></tr>
 </table>
 </body>
 </html>
