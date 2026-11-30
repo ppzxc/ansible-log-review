@@ -25,7 +25,7 @@ collections/ansible_collections/ppzxc/log_review/
   plugins/module_utils/       순수 Python 엔진(기간·쿼리·정규화·판정·모델)
   plugins/filter/             엔진의 얇은 어댑터
   roles/{prepare,search,report}
-docs/spec/*.md                3-Way Spec 표(run, search, rendering), 인벤토리·롤 분할·정기 실행 시각
+docs/spec/*.md                3-Way Spec 표(run, search, rendering, openbao), 인벤토리·롤 분할·정기 실행 시각
 docs/adr/                     결정 기록
 tests/{unit,integration}      엔진 경계(주)와 플레이북 경계(E2E, 가짜 OpenObserve)
 molecule/default              컨테이너 + 가짜 OpenObserve E2E
