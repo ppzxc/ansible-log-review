@@ -12,6 +12,7 @@
 
 from __future__ import annotations
 
+import copy
 import json
 import os
 import ssl
@@ -77,6 +78,7 @@ class Reader:
         self.cacert = str(cfg.get("cacert") or self.env.get("VAULT_CACERT") or "")
         self._token = ""
         self._memo: dict[str, Any] = {}
+        self._opener_cache: urllib.request.OpenerDirector | None = None
 
     def token(self) -> str:
         if not self._token:
@@ -116,7 +118,7 @@ class Reader:
                 data = {}
             self._memo[doc] = (data.get("data") or {}).get("data") or {}
         out: Any = self._memo[doc]
-        return json.loads(json.dumps(out))
+        return copy.deepcopy(out)
 
     def _context(self) -> ssl.SSLContext | None:
         if not self.addr.startswith("https"):
@@ -132,9 +134,15 @@ class Reader:
                 ) from None
         return None
 
+    def _opener(self) -> urllib.request.OpenerDirector:
+        """SSLContext와 opener는 Reader마다 한 번만 만든다(CA 파일 오류도 첫 요청에서 한 번 난다)."""
+        if self._opener_cache is None:
+            self._opener_cache = openbao_http.build_opener(self._context())
+        return self._opener_cache
+
     def _send(self, req: urllib.request.Request, what: str) -> Any:
         try:
-            with openbao_http.urlopen(req, timeout=TIMEOUT, context=self._context()) as resp:
+            with openbao_http.urlopen(req, timeout=TIMEOUT, opener=self._opener()) as resp:
                 return json.load(resp)
         except urllib.error.HTTPError as exc:
             if exc.code == 404:

@@ -38,14 +38,22 @@ def _wait_429(error: urllib.error.HTTPError, attempt: int) -> float:
     return min(max(wait, 0.1), MAX_WAIT_429)
 
 
-def urlopen(
-    req: urllib.request.Request, timeout: float = DEFAULT_TIMEOUT, context: ssl.SSLContext | None = None
-) -> Any:
-    """``urllib.request.urlopen``과 같은 사용법. 리다이렉트를 따르지 않고 429는 기다렸다 다시 보낸다."""
+def build_opener(context: ssl.SSLContext | None = None) -> urllib.request.OpenerDirector:
+    """리다이렉트를 따르지 않는 opener. 같은 context로 여러 번 보낼 호출자는 한 번 만들어 ``urlopen``에 넘긴다."""
     handlers: list[urllib.request.BaseHandler] = [NoRedirect()]
     if context is not None:
         handlers.append(urllib.request.HTTPSHandler(context=context))
-    opener = urllib.request.build_opener(*handlers)
+    return urllib.request.build_opener(*handlers)
+
+
+def urlopen(
+    req: urllib.request.Request,
+    timeout: float = DEFAULT_TIMEOUT,
+    context: ssl.SSLContext | None = None,
+    opener: urllib.request.OpenerDirector | None = None,
+) -> Any:
+    """``urllib.request.urlopen``과 같은 사용법. 리다이렉트를 따르지 않고 429는 기다렸다 다시 보낸다."""
+    opener = opener or build_opener(context)
     for attempt in range(RETRIES_429 + 1):
         try:
             return opener.open(req, timeout=timeout)

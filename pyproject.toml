@@ -45,6 +45,7 @@ addopts = "-p no:cacheprovider --strict-markers"
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+force-exclude = true  # lefthook이 넘기는 스테이징 파일 경로에도 아래 제외를 적용한다
 # golden 특성화 캡처(scripts/capture_golden_log_review.py, tests/golden/)는 원본 코드·스타일을 그대로 옮긴 산출물이라 서식·lint 대상에서 뺀다.
 # 동작은 tests/golden/log_review/test_golden_fixtures.py가 고정한다.
 extend-exclude = [
