@@ -38,6 +38,7 @@ SCHEMA_VERSION = 1
 DEFAULT_SIGNOFF_ROLES = ("점검자", "정보보호관리자", "정보보호책임자(CISO)")
 TITLE = "Log Review Report (로그·보안정책 검토 결과)"
 
+PREVIOUS_SIGNED = "part3.previous_signed_copy"
 JUDGES: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = registry("JUDGES")
 # 다른 모듈이 판정한 항목에 표를 덧붙이는 모듈의 ``EXTENDS = {항목 key: 함수(ctx, 판정 결과) -> 판정 결과}``(장비 관리자 로그인 등).
 EXTENDS: dict[str, Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]] = registry("EXTENDS")
@@ -161,6 +162,7 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
                 }
                 for i in part3
             ],
+            "previous_signed": next((i["summary"] for i in part3 if i["key"] == PREVIOUS_SIGNED), ""),
             "unchecked_part1": [i["no"] for i in part1 if i["status"] in (UNAVAILABLE, FAILED)],
         },
         # 서명란은 직책만 있고 성명·서명·일자는 언제나 빈 칸이다(사람 이름을 넣지 않는다).

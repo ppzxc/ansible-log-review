@@ -132,6 +132,7 @@
 {%- endfor %}
       </tbody>
     </table>
+    <p class="small">{{ m.dashboard.previous_signed | e }}</p>
     <h3>점검하지 못한 항목 (1부)</h3>
     <p class="small">{{ (m.dashboard.unchecked_part1 | join(', ') ~ '번') if m.dashboard.unchecked_part1 else '없음' }} — 사유는 각 항목 상태 줄에 있다. '점검 불가'는 이상 없음이 아니다.</p>
   </div>

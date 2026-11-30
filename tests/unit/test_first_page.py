@@ -62,7 +62,7 @@ def test_the_dashboard_lists_findings_unchecked_items_and_part3_status():
     assert 12 not in d["unchecked_part1"]
     assert d["unchecked_part1"][0] == 1 and 8 in d["unchecked_part1"]
     assert [p["no"] for p in d["part3"]] == list(range(1, 7))
-    assert d["part3"][5]["status_label"] == "점검 불가(미구현)"  # 전월 서명본은 서명본 티켓 몫
+    assert d["part3"][5]["status_label"] == "점검 불가(전월 서명본 확인 안 함)"
     assert [c["count"] for c in d["cards"]] == [c["count"] for c in m["counts"]]
 
 
@@ -164,3 +164,23 @@ def test_the_dashboard_shows_cards_attention_part3_and_unchecked_items(rendered)
     assert first.count('class="card ') == 5
     assert "확인이 필요한 항목" in first and "3부 로그 관리 상태" in first and "점검하지 못한 항목" in first
     assert "해당 1건(계정 1개)" in first
+
+
+@pytest.mark.spec("SGN-001")
+def test_the_first_sheet_has_one_line_about_last_months_signed_copy():
+    env = jinja2.Environment(
+        loader=jinja2.FileSystemLoader(str(TEMPLATES)), autoescape=False, undefined=jinja2.StrictUndefined
+    )
+    meta = {
+        "run_id": "lr-20261031T220005Z",
+        "run_kind": "scheduled",
+        "started_at": STARTED,
+        "generated_at": "2026-10-31T22:10:00Z",
+        "timezone": TZ,
+        "period": review_period(STARTED, TZ),
+        "settings": {"previous_signed_copy": {"state": "first_run", "reason": "기준 없음(첫 정기 실행)"}},
+    }
+    model = build_model({}, meta)
+    assert model["dashboard"]["previous_signed"] == "전월 서명본: 기준 없음(첫 정기 실행)"
+    first = env.get_template("report.html.j2").render(log_review_model=model).split('class="pb"', 1)[0]
+    assert "전월 서명본: 기준 없음(첫 정기 실행)" in first

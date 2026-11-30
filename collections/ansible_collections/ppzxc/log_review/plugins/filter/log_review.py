@@ -14,7 +14,7 @@ DOCUMENTATION = """
 from typing import Any
 
 from ansible.errors import AnsibleFilterError
-from ansible_collections.ppzxc.log_review.plugins.module_utils import s3, summary
+from ansible_collections.ppzxc.log_review.plugins.module_utils import s3, signed, summary
 from ansible_collections.ppzxc.log_review.plugins.module_utils.accounts import account_hosts
 from ansible_collections.ppzxc.log_review.plugins.module_utils.deferred import defer_failure, deferred_failure_message
 from ansible_collections.ppzxc.log_review.plugins.module_utils.mail import mail_outcome, resolve_mail_settings
@@ -72,4 +72,14 @@ class FilterModule:
             "log_review_s3_pointer": _wrap(s3.pointer_document),
             "log_review_s3_pointer_key": _wrap(s3.pointer_key),
             "log_review_account_hosts": _wrap(account_hosts),
+            "log_review_signed_pointer_keys": _wrap(signed.pointer_keys),
+            "log_review_signed_pointer_history": _wrap(signed.pointer_history),
+            "log_review_signed_pick": _wrap(signed.previous_pick),
+            "log_review_signed_keys": _wrap(signed.keys),
+            "log_review_signed_lookup": _wrap(signed.previous_lookup),
+            "log_review_signed_request": _wrap(signed.register_request),
+            "log_review_signed_file_problems": _wrap(signed.file_problems),
+            "log_review_signed_target": _wrap(signed.register_target),
+            "log_review_signed_record": _wrap(signed.register_record),
+            "log_review_signed_already_kept": _wrap(signed.already_kept),
         }
