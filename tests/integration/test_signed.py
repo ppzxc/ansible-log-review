@@ -280,6 +280,34 @@ def test_an_on_demand_report_never_becomes_the_baseline_of_the_signed_check(tmp_
     assert ("GET", "2026-11/lr-20261115T010000Z/signed/registration.json") not in s3.requests
 
 
+def _pointer_gets(s3: FakeS3) -> list[str]:
+    return [k for m, k in s3.requests if m == "GET" and k.startswith("pointer/") and k.endswith(".json")]
+
+
+@pytest.mark.spec("SGN-027")
+def test_only_the_newest_few_pointers_are_read_when_the_previous_run_is_among_them(tmp_path, s3):
+    for month in range(1, 6):  # 이전 실행보다 오래된 정기 실행 5개: 읽지 않아야 한다
+        rid = f"lr-2026{month:02d}01T220000Z"
+        s3.objects[f"pointer/{rid}.json"] = _pointer(
+            rid, f"2026-{month:02d}-01T22:00:00Z", prefix=f"2026-{month}/{rid}/"
+        )
+    done = _next_run(tmp_path, s3)
+    assert done.returncode == 0, _said(done)
+    assert PREV_ID in _report(tmp_path)
+    assert len(_pointer_gets(s3)) == 3 and f"pointer/{PREV_ID}.json" in _pointer_gets(s3)
+
+
+@pytest.mark.spec("SGN-027")
+def test_older_pointers_are_read_only_when_the_newest_few_hold_no_scheduled_run(tmp_path, s3):
+    for day in (10, 11, 12):  # 이전 정기 실행 뒤의 수시 실행 3개가 최신 3개를 채운다
+        rid = f"lr-202611{day}T010000Z"
+        s3.objects[f"pointer/{rid}.json"] = _pointer(rid, f"2026-11-{day}T01:00:00Z", "on_demand", f"2026-11/{rid}/")
+    done = _next_run(tmp_path, s3)
+    assert done.returncode == 0, _said(done)
+    assert PREV_ID in _report(tmp_path)
+    assert len(_pointer_gets(s3)) == 4
+
+
 @pytest.mark.spec("SGN-028")
 def test_the_first_scheduled_run_without_a_legacy_setting_says_baseline_not_none(tmp_path):
     s3 = FakeS3(BUCKET)

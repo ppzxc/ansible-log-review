@@ -175,6 +175,13 @@ def test_the_pointer_listing_names_the_pointers_to_read():
 
 
 @pytest.mark.spec("SGN-008")
+def test_the_pointer_listing_can_be_limited_to_runs_before_this_one():
+    keys = [f"pointer/lr-2026{m:02d}01T220000Z.json" for m in (1, 3, 5)]
+    got = signed.pointer_keys(_listing(keys), "lr-20260301T220000Z")
+    assert got["keys"] == keys[:1]
+
+
+@pytest.mark.spec("SGN-008")
 @pytest.mark.parametrize(
     ("listing", "needle"),
     [

@@ -57,28 +57,23 @@
         fail_msg: "서명본 등록 중단(아무것도 올리지 않음, {{ _log_review_signed_request.src }}): {{ _problems | join('; ') }}"
         quiet: true
 
-    - name: "[SGN-013] Resolve the S3 target and assert it is available for the signed copy"
-      vars:
-        _resolved: >-
-          {{ (log_review_s3 | default({})) | ppzxc.log_review.log_review_s3_target(
-               lookup('ansible.builtin.env', 'LOG_REVIEW_S3_ACCESS_KEY'),
-               lookup('ansible.builtin.env', 'LOG_REVIEW_S3_SECRET_KEY')) }}
-      ansible.builtin.assert:
-        that:
-          - not ansible_check_mode
-          - _resolved.problems | length == 0
-        fail_msg: >-
-          서명본 등록은 잠금 버킷에 올려야 한다 —
-          {{ 'check 모드에서는 등록하지 않는다' if ansible_check_mode else (_resolved.problems | join('; ')) }}
-        quiet: true
-      no_log: true
-
     - name: Fix the S3 target
       ansible.builtin.set_fact:
         _log_review_signed_s3: >-
           {{ (log_review_s3 | default({})) | ppzxc.log_review.log_review_s3_target(
                lookup('ansible.builtin.env', 'LOG_REVIEW_S3_ACCESS_KEY'),
                lookup('ansible.builtin.env', 'LOG_REVIEW_S3_SECRET_KEY')) }}
+      no_log: true
+
+    - name: "[SGN-013] Resolve the S3 target and assert it is available for the signed copy"
+      ansible.builtin.assert:
+        that:
+          - not ansible_check_mode
+          - _log_review_signed_s3.problems | length == 0
+        fail_msg: >-
+          서명본 등록은 잠금 버킷에 올려야 한다 —
+          {{ 'check 모드에서는 등록하지 않는다' if ansible_check_mode else (_log_review_signed_s3.problems | join('; ')) }}
+        quiet: true
       no_log: true
 
     - name: "[SGN-014] Get the scheduled run pointer of the signed report"
