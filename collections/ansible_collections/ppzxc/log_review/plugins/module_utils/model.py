@@ -36,6 +36,9 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import re
 SCHEMA_VERSION = 1
 # 서명란 직책 기본값(점검자 → 정보보호관리자 → 정보보호책임자). ``log_review_signoff_roles``로 덮어쓴다.
 DEFAULT_SIGNOFF_ROLES = ("점검자", "정보보호관리자", "정보보호책임자(CISO)")
+# 첫 장이 A4 한 장을 넘지 않게 하는 상한(weasyprint로 가장 나쁜 경우를 쟀다). 넘는 확인 필요 항목은 "외 N건은 본문을 본다"로 줄인다.
+ATTENTION_ROWS = 5
+SUMMARY_CHARS = 80
 TITLE = "Log Review Report (로그·보안정책 검토 결과)"
 
 PREVIOUS_SIGNED = "part3.previous_signed_copy"
@@ -93,6 +96,19 @@ def _evaluate(definition: ItemDef, part: int, ctx: dict[str, Any], errors: list[
     return item
 
 
+def signoff_roles(raw: Any) -> list[str]:
+    """``log_review_signoff_roles``: 비어 있지 않은 문자열 1~3개. 값이 없으면(None) 기본값."""
+    if raw is None:
+        return list(DEFAULT_SIGNOFF_ROLES)
+    if (
+        not isinstance(raw, list | tuple)
+        or not 1 <= len(raw) <= 3
+        or not all(isinstance(r, str) and r.strip() for r in raw)
+    ):
+        raise ValueError("log_review_signoff_roles는 비어 있지 않은 문자열 1~3개의 목록이어야 한다")
+    return list(raw)
+
+
 def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> dict[str, Any]:
     """보고서 모델.
 
@@ -122,7 +138,7 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
     for item in part1 + part2 + part3:
         item["refs"] = number(REFS.get(item["key"], []))
     footnotes = [{"n": n, "text": FOOTNOTES[k]} for k, n in sorted(numbers.items(), key=lambda kv: kv[1])]
-    roles = [str(r) for r in (meta.get("signoff_roles") or DEFAULT_SIGNOFF_ROLES)]
+    roles = signoff_roles(meta.get("signoff_roles"))
     hosts, devices = len(targets.get("hosts") or []), len(targets.get("devices") or [])
     return {
         "schema_version": SCHEMA_VERSION,
@@ -147,6 +163,8 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
         # 첫 장: 대시보드(상태 카드, 확인 필요 항목, 3부 상태, 점검하지 못한 1부 항목)와 서명란이 A4 한 장에 같이 들어간다.
         "dashboard": {
             "cards": [{"key": s, "label": STATUS_LABELS[s], "count": counts[s]} for s in STATUSES],
+            "attention_limit": ATTENTION_ROWS,
+            "summary_limit": SUMMARY_CHARS,
             "attention": [
                 {"part": i["part"], "no": i["no"], "title": i["title"], "summary": " / ".join(i["summary_lines"])}
                 for i in part1 + part3

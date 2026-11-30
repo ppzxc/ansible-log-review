@@ -54,6 +54,26 @@ def test_the_signoff_roles_can_be_overridden_by_setting():
     assert [s["role"] for s in _model(signoff_roles=["A", "B"])["signoff"]] == ["A", "B"]
 
 
+@pytest.mark.spec("RPT-007")
+@pytest.mark.parametrize("bad", [[], ["a", "b", "c", "d"], "점검자", ["a", ""], ["a", "  "], ["a", 1], None])
+def test_signoff_roles_must_be_one_to_three_non_empty_strings(bad):
+    if bad is None:  # 값이 없으면 기본값이다
+        assert [s["role"] for s in _model(signoff_roles=bad)["signoff"]] == DEFAULT_ROLES
+        return
+    with pytest.raises(ValueError, match="log_review_signoff_roles"):
+        _model(signoff_roles=bad)
+
+
+@pytest.mark.spec("RPT-007")
+def test_the_footer_names_the_signing_order_from_the_configured_roles():
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(TEMPLATES)), autoescape=False)
+    html = env.get_template("report.html.j2").render(log_review_model=_model(signoff_roles=["갑", "을"]))
+    found = re.search(r'<p class="foot">(.*?)</p>', html, re.S)
+    assert found
+    foot = found.group(1)
+    assert "갑 → 을 순으로 서명" in foot and "정보보호관리자" not in foot
+
+
 def test_the_dashboard_lists_findings_unchecked_items_and_part3_status():
     m = _model([_minute("alice", "203.0.113.10", T0), _minute("alice", "192.0.2.77", T0 + 30 * S)])
     d = m["dashboard"]
@@ -184,3 +204,48 @@ def test_the_first_sheet_has_one_line_about_last_months_signed_copy():
     assert model["dashboard"]["previous_signed"] == "전월 서명본: 기준 없음(첫 정기 실행)"
     first = env.get_template("report.html.j2").render(log_review_model=model).split('class="pb"', 1)[0]
     assert "전월 서명본: 기준 없음(첫 정기 실행)" in first
+
+
+@pytest.mark.spec("RPT-007")
+def test_the_first_sheet_caps_attention_rows_and_summary_length_so_it_cannot_overflow(rendered):
+    """렌더러 없이도 지키는 구조적 상한(docs/spec/rendering.md): 확인 필요 5건·요약 80자, 나머지는 '외 N건'."""
+    d = _model()["dashboard"]
+    assert (d["attention_limit"], d["summary_limit"]) == (5, 80)
+    d["attention"] = [{"part": 1, "no": n, "title": "t", "summary": "가" * 200} for n in range(1, 10)]
+    m = _model()
+    m["dashboard"]["attention"] = d["attention"]
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(TEMPLATES)), autoescape=False)
+    first = env.get_template("report.html.j2").render(log_review_model=m).split('class="pb"', 1)[0]
+    rows = re.findall(r'<td class="small">(.*?)</td>', first)
+    assert len(rows) == 5 and all(len(r) == 80 for r in rows)
+    assert "외 4건은 본문을 본다" in first
+
+
+# ------------------------------------------------------------------ 실제 A4 쪽 나눔(선택: weasyprint가 있을 때만)
+
+
+def test_worst_case_first_sheet_fits_one_a4_page():
+    """가장 나쁜 경우(확인 필요 9건·100자 요약, 3부 6행, 서명 3칸)에도 1쪽에 대시보드와 서명란이 있고 본문은 2쪽부터다.
+
+    weasyprint가 없으면 건너뛴다(CI 필수 의존이 아니다). 확인: ``uv run --with weasyprint pytest tests/unit/test_first_page.py``.
+    """
+    weasyprint = pytest.importorskip("weasyprint", reason="A4 쪽 나눔 확인용 선택 도구(weasyprint)가 없다")
+    m = _model()
+    m["dashboard"]["attention"] = [
+        {"part": 1, "no": n, "title": "업무시간 외 로그인 확인 항목 제목이 긴 경우", "summary": "가" * 100}
+        for n in range(1, 10)
+    ]
+    m["dashboard"]["unchecked_part1"] = list(range(1, 20))
+    env = jinja2.Environment(loader=jinja2.FileSystemLoader(str(TEMPLATES)), autoescape=False)
+    pages = weasyprint.HTML(string=env.get_template("report.html.j2").render(log_review_model=m)).render().pages
+
+    def classes(page):
+        return {
+            c
+            for b in page._page_box.descendants()
+            for c in (getattr(b.element, "get", lambda *_: "")("class") or "").split()
+        }
+
+    assert {"dash", "sign"} <= classes(pages[0])
+    assert not {"guide", "item"} & classes(pages[0])
+    assert "guide" in classes(pages[1])

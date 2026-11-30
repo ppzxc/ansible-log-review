@@ -17,6 +17,8 @@ from typing import Any, TypedDict
 from urllib.parse import quote, urlsplit
 from zoneinfo import ZoneInfo
 
+from ansible_collections.ppzxc.log_review.plugins.module_utils.common import REPORT_TIMEZONE
+
 EMPTY_SHA256 = hashlib.sha256(b"").hexdigest()
 POINTER_PREFIX = "pointer/"
 POINTER_SCHEMA_VERSION = 1
@@ -186,16 +188,16 @@ def _parse_utc(text: object) -> datetime | None:
     return None
 
 
-def storage_prefix(run: Mapping[str, Any], tz_name: str = "Asia/Seoul") -> str:
+def storage_prefix(run: Mapping[str, Any], tz_name: str = REPORT_TIMEZONE) -> str:
     """``<YYYY-MM>/<run_id>/`` — 실행 시작 시각의 보고서 시간대 기준 월."""
     started = _parse_utc(run.get("started_at"))
     if started is None:
         raise ValueError("run.started_at must be YYYY-MM-DDTHH:MM:SSZ")
-    local = started.astimezone(ZoneInfo(tz_name or "Asia/Seoul"))
+    local = started.astimezone(ZoneInfo(tz_name or REPORT_TIMEZONE))
     return f"{local.strftime('%Y-%m')}/{run['run_id']}/"
 
 
-def prefix_for_run_id(run_id: str, tz_name: str = "Asia/Seoul") -> str:
+def prefix_for_run_id(run_id: str, tz_name: str = REPORT_TIMEZONE) -> str:
     """실행 ID(``lr-<UTC 시작 시각>``)만으로 보관 prefix를 구한다(재발송이 월을 따로 받지 않게)."""
     m = re.fullmatch(r"lr-(\d{8})T(\d{6})Z", str(run_id))
     if not m:
