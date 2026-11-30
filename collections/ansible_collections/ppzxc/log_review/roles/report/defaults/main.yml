@@ -6,6 +6,8 @@ log_review_signoff_roles:
   - 정보보호책임자(CISO)
 # 1부 6·7·12번 기준 목록 문서(정상 접속 위치 등). 운영 값은 운영 인벤토리나 OpenBao 문서에 둔다.
 log_review_reference: null
+# 호스트별 OpenBao Endpoint 문서 주소 {관리번호: [주소]}. OpenBao 모드가 채운다(openbao 롤).
+log_review_asset_addresses: {}
 log_review_multi_source_window_seconds: 120
 log_review_multi_source_min_sources: 2
 # 1부 13번(같은 계정의 짧은 시간 sudo 집중) 기준. docs/spec/devices.md

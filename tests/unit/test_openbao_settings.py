@@ -99,3 +99,38 @@ def test_login_needs_the_environment_variables_and_sends_nothing_without_them():
     with FakeOpenBao(approle=True) as bao, pytest.raises(OpenBaoError) as err:
         load_settings(Reader({"addr": bao.url}, env={}))
     assert "VAULT_ROLE_ID" in str(err.value) and bao.requests == []
+
+
+def _with_endpoints() -> dict[str, Any]:
+    store = default_store()
+    store["inventory/assets/host-a/endpoints"] = {
+        "ssh": {"protocol": "ssh", "address": "192.0.2.21", "port": 22, "credential": "ops"},
+        "https": {"protocol": "https", "address": "host-a.example.test", "port": 443, "credential": "ops"},
+    }
+    return store
+
+
+@pytest.mark.spec("SCE-011")
+def test_the_endpoint_addresses_of_the_target_assets_are_read_and_a_missing_endpoint_document_means_none():
+    with FakeOpenBao(_with_endpoints(), approle=True) as bao:
+        s = load_settings(Reader({"addr": bao.url}, env=ENV), hosts=["host-a", "host-b"])
+    assert s["asset_addresses"] == {"host-a": ["192.0.2.21", "host-a.example.test"]}  # host-b는 Endpoint 문서 없음
+    assert {r.doc for r in bao.requests if r.doc and "assets" in r.doc} == {
+        "inventory/assets/host-a/endpoints",
+        "inventory/assets/host-b/endpoints",
+    }
+
+
+@pytest.mark.spec("SCE-011")
+def test_without_target_hosts_no_asset_document_is_read():
+    with FakeOpenBao(_with_endpoints(), approle=True) as bao:
+        assert load_settings(Reader({"addr": bao.url}, env=ENV))["asset_addresses"] == {}
+    assert not [r for r in bao.requests if r.doc and "assets" in r.doc]
+
+
+@pytest.mark.spec("SCE-011")
+def test_a_denied_endpoint_document_fails_instead_of_returning_no_addresses():
+    deny = {"inventory/assets/host-a/endpoints"}
+    with FakeOpenBao(_with_endpoints(), approle=True, deny=deny) as bao, pytest.raises(OpenBaoError) as err:
+        load_settings(Reader({"addr": bao.url}, env=ENV), hosts=["host-a"])
+    assert "inventory/assets/host-a/endpoints" in str(err.value) and "403" in str(err.value)

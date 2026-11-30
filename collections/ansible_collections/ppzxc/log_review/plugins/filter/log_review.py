@@ -8,7 +8,7 @@ DOCUMENTATION = """
   short_description: Log Review Report engine adapters
   description:
     - Thin Ansible adapters over the pure-Python engine in plugins/module_utils.
-    - Filters are log_review_run_id, log_review_period, log_review_queries, log_review_results and log_review_model.
+    - Filters are log_review_run_id, log_review_period, log_review_queries, log_review_results, log_review_managed_addresses and log_review_model.
 """
 
 from typing import Any
@@ -18,6 +18,7 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.model import buil
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period, run_id
 from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import build_queries
 from ansible_collections.ppzxc.log_review.plugins.module_utils.results import normalize_results
+from ansible_collections.ppzxc.log_review.plugins.module_utils.sources import managed_addresses
 
 
 def _wrap(fn: Any) -> Any:
@@ -38,5 +39,6 @@ class FilterModule:
             "log_review_period": _wrap(review_period),
             "log_review_queries": _wrap(build_queries),
             "log_review_results": _wrap(normalize_results),
+            "log_review_managed_addresses": _wrap(managed_addresses),
             "log_review_model": _wrap(build_model),
         }
