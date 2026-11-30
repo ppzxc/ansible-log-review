@@ -1,0 +1,1478 @@
+{
+ "account_sources": {
+  "node-a01": {
+   "accounts": [
+    {
+     "name": "ops1"
+    },
+    {
+     "name": "ops2",
+     "state": "absent"
+    }
+   ],
+   "admin_users": [],
+   "agents_only": false,
+   "bootstrap": "deploy",
+   "resolved": true
+  },
+  "node-a02": {
+   "accounts": [
+    "ops1"
+   ],
+   "admin_users": [],
+   "agents_only": false,
+   "bootstrap": "deploy",
+   "resolved": true
+  },
+  "node-a03": {
+   "accounts": [],
+   "admin_users": [],
+   "agents_only": true,
+   "bootstrap": "",
+   "resolved": true
+  },
+  "node-a04": {
+   "accounts": [
+    {
+     "name": "ops1"
+    }
+   ],
+   "admin_users": [
+    "ops2"
+   ],
+   "agents_only": false,
+   "bootstrap": "deploy",
+   "resolved": true
+  }
+ },
+ "asset_inventory_hosts": [
+  {
+   "accounts": [
+    {
+     "name": "agentadmin"
+    }
+   ],
+   "collected": true,
+   "host": "node-a03"
+  }
+ ],
+ "declared_addresses": {
+  "sw-a01": [
+   "198.51.100.5"
+  ]
+ },
+ "description": "조회 일부 실패(HTTP 500·403·502, 연결 불가, 응답 형식 오류, 조회하지 않음, 한도 도달), 전월 서명본 없음(404)",
+ "host_records": [
+  {
+   "declared": {
+    "ip": "192.0.2.11"
+   },
+   "identity": {
+    "ips": [
+     "192.0.2.11",
+     "127.0.0.1"
+    ]
+   },
+   "inventory_hostname": "node-a01"
+  },
+  {
+   "declared": {
+    "ip": "192.0.2.10"
+   },
+   "identity": {
+    "ips": [
+     "192.0.2.10"
+    ]
+   },
+   "inventory_hostname": "node-a03"
+  },
+  {
+   "declared": {
+    "ip": "192.0.2.12"
+   },
+   "identity": {
+    "ips": [
+     "192.0.2.12",
+     "192.0.2.99"
+    ]
+   },
+   "inventory_hostname": "node-a02"
+  },
+  {
+   "declared": {
+    "ip": "192.0.2.99"
+   },
+   "identity": {
+    "ips": []
+   },
+   "inventory_hostname": "node-a04"
+  }
+ ],
+ "meta": {
+  "archive": "s3://example-bucket/2026-10/ha-20261031T220000Z/",
+  "generated_at": "2026-10-31T22:10:00Z",
+  "run_id": "ha-20261031T220000Z",
+  "run_kind": "scheduled",
+  "started_at": "2026-10-31T22:00:05Z",
+  "timezone": "Asia/Seoul"
+ },
+ "name": "partial_failures",
+ "previous_signed": {
+  "history": {
+   "pointers": [
+    {
+     "run_id": "ha-20260930T220000Z",
+     "run_kind": "scheduled",
+     "started_at": "2026-09-30T22:00:03Z"
+    },
+    {
+     "run_id": "ha-20261015T010000Z",
+     "run_kind": "on_demand",
+     "started_at": "2026-10-15T01:00:00Z"
+    }
+   ],
+   "reason": "",
+   "state": "ok"
+  },
+  "response": {
+   "content": "",
+   "status": 404
+  }
+ },
+ "problem": "",
+ "responses": {
+  "accounts_account_change_hourly": {
+   "json": {
+    "hits": [
+     {
+      "actor": "ops1",
+      "changes": 1,
+      "host": "node-a02",
+      "hour": "2026-10-18 01",
+      "kind": "ADD_USER"
+     }
+    ]
+   },
+   "status": 200
+  },
+  "accounts_privilege_hourly": {
+   "status": -1
+  },
+  "accounts_ssh_failure_minutely": {
+   "status": 500
+  },
+  "accounts_ssh_invalid_user": {
+   "json": {
+    "hits": [
+     {
+      "attempts": 420,
+      "host": "node-a01",
+      "sources": 12,
+      "users": 30
+     }
+    ]
+   },
+   "status": 200
+  },
+  "accounts_ssh_success_hourly": {
+   "json": {
+    "hits": [
+     {
+      "host": "node-a01",
+      "hour": "2026-10-12 10",
+      "logins": 12,
+      "user": "ops1"
+     },
+     {
+      "host": "node-a01",
+      "hour": "2026-10-13 03",
+      "logins": 2,
+      "user": "intruder"
+     },
+     {
+      "host": "node-a02",
+      "hour": "2026-10-10 22",
+      "logins": 3,
+      "user": "ops1"
+     },
+     {
+      "host": "node-a02",
+      "hour": "2026-10-14 11",
+      "logins": 1,
+      "user": "ops2"
+     },
+     {
+      "host": "node-a03",
+      "hour": "2026-10-09 11",
+      "logins": 1,
+      "user": "agentadmin"
+     },
+     {
+      "host": "node-a04",
+      "hour": "2026-10-14 09",
+      "logins": 5,
+      "user": "ops1"
+     }
+    ]
+   },
+   "status": 200
+  },
+  "collection_fortigate_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "fw-a01",
+      "records": 100
+     }
+    ]
+   },
+   "status": 200
+  },
+  "collection_hosts_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a03",
+      "records": 100
+     }
+    ]
+   },
+   "status": 200
+  },
+  "collection_switch_daily": {
+   "status": 502
+  },
+  "command_burst_sudo_minutely": {
+   "skipped": true
+  },
+  "device_fortigate_changes": {
+   "json": {
+    "hits": [
+     {
+      "changes": 1,
+      "device": "fw-a01",
+      "hour": "2026-10-18 02",
+      "target": "admin",
+      "user": "fwadmin",
+      "via": ""
+     },
+     {
+      "changes": 4,
+      "device": "fw-a01",
+      "hour": "2026-10-18 03",
+      "target": "config",
+      "user": "fwadmin",
+      "via": ""
+     },
+     {
+      "changes": 2,
+      "device": "fw-a01",
+      "hour": "2026-10-18 04",
+      "target": "config",
+      "user": "system",
+      "via": "ha"
+     }
+    ]
+   },
+   "status": 200
+  },
+  "device_fortigate_logins": {
+   "status": 403
+  },
+  "device_switch_config_changes": {
+   "json": {
+    "hits": [
+     {
+      "changes": 2,
+      "device": "sw-a01",
+      "hour": "2026-10-19 23"
+     }
+    ]
+   },
+   "status": 200
+  },
+  "device_switch_login_failures": {
+   "json": {
+    "hits": [
+     {
+      "device": "sw-a01",
+      "failures": 4,
+      "minute": "2026-10-16 03:00"
+     },
+     {
+      "device": "sw-a01",
+      "failures": 4,
+      "minute": "2026-10-16 03:02"
+     }
+    ]
+   },
+   "status": 200
+  },
+  "source_login_minutes": {
+   "json": {
+    "unexpected": true
+   },
+   "status": 200
+  },
+  "source_logins": {
+   "json": {
+    "hits": [
+     {
+      "first_us": 1790812800000000,
+      "host_name": "node-a01",
+      "last_us": 1793350800000000,
+      "logins": 40,
+      "source_address": "203.0.113.10",
+      "user_name": "ops1"
+     },
+     {
+      "first_us": 1791162000000000,
+      "host_name": "node-a02",
+      "last_us": 1791248400000000,
+      "logins": 6,
+      "source_address": "192.0.2.10",
+      "user_name": "ops1"
+     },
+     {
+      "first_us": 1792454460000000,
+      "host_name": "node-a01",
+      "last_us": 1792454460000000,
+      "logins": 3,
+      "source_address": "198.51.100.77",
+      "user_name": "ops2"
+     },
+     {
+      "first_us": 1790895600000000,
+      "host_name": "node-a03",
+      "last_us": 1793142000000000,
+      "logins": 9,
+      "source_address": "192.0.2.250",
+      "user_name": "ops1"
+     },
+     {
+      "first_us": 1791936000000000,
+      "host_name": "node-a04",
+      "last_us": 1791937800000000,
+      "logins": 4,
+      "source_address": "::ffff:203.0.113.20",
+      "user_name": "ops1"
+     },
+     {
+      "first_us": 1791938400000000,
+      "host_name": "node-a04",
+      "last_us": 1791938400000000,
+      "logins": 1,
+      "source_address": "192.0.2.200",
+      "user_name": "ops1"
+     }
+    ]
+   },
+   "status": 200
+  },
+  "status_backup_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a02",
+      "runs": 1,
+      "success": false
+     }
+    ]
+   },
+   "status": 200
+  },
+  "status_backup_other_failures": {
+   "json": {
+    "hits_repeat": {
+     "row": {
+      "command": "x",
+      "failures": 1,
+      "job": "check"
+     },
+     "times": "size"
+    }
+   },
+   "status": 200
+  },
+  "status_time_sync": {
+   "json": {
+    "hits": [
+     {
+      "max_offset_ms": 120,
+      "name": "node-a01",
+      "readings": 8000,
+      "sync_status": "synced"
+     },
+     {
+      "max_offset_ms": 90,
+      "name": "node-a02",
+      "readings": 7000,
+      "sync_status": "synced"
+     },
+     {
+      "max_offset_ms": "3500.4",
+      "name": "node-a02",
+      "readings": 5,
+      "sync_status": "unsynced"
+     },
+     {
+      "max_offset_ms": null,
+      "name": "node-a03",
+      "readings": 100,
+      "sync_status": "no_tool"
+     }
+    ]
+   },
+   "status": 200
+  }
+ },
+ "settings": {
+  "accounts": {
+   "business_hours": {
+    "end": 20,
+    "start": 8
+   },
+   "failure_threshold": 5,
+   "failure_window_minutes": 10,
+   "holidays": {
+    "2026": [
+     "2026-10-09"
+    ]
+   }
+  },
+  "collection_targets": {
+   "devices": [
+    "fw-a01",
+    "sw-a01"
+   ],
+   "hosts": [
+    "node-a01",
+    "node-a02",
+    "node-a03",
+    "node-a04"
+   ]
+  },
+  "command_burst": {
+   "threshold": 30,
+   "window_minutes": 2
+  },
+  "devices": {
+   "admin_accounts": [
+    {
+     "accounts": [
+      "fwadmin"
+     ],
+     "device": "fw-a01"
+    }
+   ],
+   "fortigate": [
+    "fw-a01"
+   ],
+   "parsing": {
+    "fortigate": {
+     "part1.login_failures": "auto",
+     "part1.multi_source_login": "auto",
+     "part1.off_hours_login": "auto",
+     "part1.off_hours_privilege": "auto",
+     "part1.unauthorized_account": "auto",
+     "part1.unauthorized_source": "auto"
+    },
+    "switch": {
+     "part1.login_failures": "partial",
+     "part1.off_hours_privilege": "partial"
+    }
+   },
+   "switch": [
+    "sw-a01"
+   ]
+  },
+  "log_management": {
+   "personal_info_system": false,
+   "retention_days": {
+    "backup_logs": 180,
+    "host_status_logs": 365,
+    "security_logs": 365,
+    "system_logs": 365
+   },
+   "time_sync_max_offset_ms": 1000
+  },
+  "personal_info_systems": [
+   "node-a02"
+  ],
+  "sources": {
+   "min_sources": 2,
+   "reference": {
+    "excluded_sources": [
+     {
+      "address": "192.0.2.250",
+      "name": "러너"
+     }
+    ],
+    "internal_addresses": [
+     {
+      "address": "192.0.2.200",
+      "host": "node-a04"
+     }
+    ],
+    "normal_sources": [
+     {
+      "address": "203.0.113.0/24",
+      "name": "사무실"
+     }
+    ],
+    "personal_info_systems": [
+     "node-a02"
+    ]
+   },
+   "window_seconds": 120
+  }
+ }
+}
