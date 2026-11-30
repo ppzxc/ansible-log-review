@@ -1,0 +1,2043 @@
+{
+ "account_sources": {
+  "node-a01": {
+   "accounts": [
+    {
+     "name": "ops1"
+    },
+    {
+     "name": "ops2",
+     "state": "absent"
+    }
+   ],
+   "admin_users": [],
+   "agents_only": false,
+   "bootstrap": "deploy",
+   "resolved": true
+  },
+  "node-a02": {
+   "accounts": [
+    "ops1"
+   ],
+   "admin_users": [],
+   "agents_only": false,
+   "bootstrap": "deploy",
+   "resolved": true
+  },
+  "node-a03": {
+   "accounts": [],
+   "admin_users": [],
+   "agents_only": true,
+   "bootstrap": "",
+   "resolved": true
+  },
+  "node-a04": {
+   "accounts": [
+    {
+     "name": "ops1"
+    }
+   ],
+   "admin_users": [
+    "ops2"
+   ],
+   "agents_only": false,
+   "bootstrap": "deploy",
+   "resolved": true
+  }
+ },
+ "asset_inventory_hosts": [
+  {
+   "accounts": [
+    {
+     "name": "agentadmin"
+    }
+   ],
+   "collected": true,
+   "host": "node-a03"
+  }
+ ],
+ "declared_addresses": {
+  "sw-a01": [
+   "198.51.100.5"
+  ]
+ },
+ "description": "자격증명·주소 문서를 읽지 못해 모든 조회 실패, 전월 서명본 조회 실패",
+ "host_records": [
+  {
+   "declared": {
+    "ip": "192.0.2.11"
+   },
+   "identity": {
+    "ips": [
+     "192.0.2.11",
+     "127.0.0.1"
+    ]
+   },
+   "inventory_hostname": "node-a01"
+  },
+  {
+   "declared": {
+    "ip": "192.0.2.10"
+   },
+   "identity": {
+    "ips": [
+     "192.0.2.10"
+    ]
+   },
+   "inventory_hostname": "node-a03"
+  },
+  {
+   "declared": {
+    "ip": "192.0.2.12"
+   },
+   "identity": {
+    "ips": [
+     "192.0.2.12",
+     "192.0.2.99"
+    ]
+   },
+   "inventory_hostname": "node-a02"
+  },
+  {
+   "declared": {
+    "ip": "192.0.2.99"
+   },
+   "identity": {
+    "ips": []
+   },
+   "inventory_hostname": "node-a04"
+  }
+ ],
+ "meta": {
+  "archive": "s3://example-bucket/2026-10/ha-20261031T220000Z/",
+  "generated_at": "2026-10-31T22:10:00Z",
+  "run_id": "ha-20261031T220000Z",
+  "run_kind": "scheduled",
+  "started_at": "2026-10-31T22:00:05Z",
+  "timezone": "Asia/Seoul"
+ },
+ "name": "all_failed",
+ "previous_signed": {
+  "history": {
+   "pointers": [],
+   "reason": "baseline/ 목록 조회 실패(status=403)",
+   "state": "failed"
+  },
+  "response": null
+ },
+ "problem": "OpenObserve 자격증명을 읽지 못함",
+ "responses": {
+  "accounts_account_change_hourly": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "accounts_privilege_hourly": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "accounts_ssh_failure_minutely": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "accounts_ssh_invalid_user": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "accounts_ssh_success_hourly": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "collection_fortigate_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "fw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "fw-a01",
+      "records": 100
+     }
+    ]
+   },
+   "status": 200
+  },
+  "collection_hosts_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a02",
+      "records": 100
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a03",
+      "records": 100
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a04",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a04",
+      "records": 100
+     }
+    ]
+   },
+   "status": 200
+  },
+  "collection_switch_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-02",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-03",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-04",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-05",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-06",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-07",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-08",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-09",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-10",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-11",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-12",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-13",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-14",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-15",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-16",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-17",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-18",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-19",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-20",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-21",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-22",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-23",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-24",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-25",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-26",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-27",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-28",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-29",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-30",
+      "name": "sw-a01",
+      "records": 100
+     },
+     {
+      "day": "2026-10-31",
+      "name": "sw-a01",
+      "records": 100
+     }
+    ]
+   },
+   "status": 200
+  },
+  "command_burst_sudo_minutely": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "device_fortigate_changes": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "device_fortigate_logins": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "device_switch_config_changes": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "device_switch_login_failures": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "source_login_minutes": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "source_logins": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "status_backup_daily": {
+   "json": {
+    "hits": [
+     {
+      "day": "2026-10-01",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a01",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a02",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a03",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-01",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-02",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-03",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-04",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-05",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-06",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-07",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-08",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-09",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-10",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-11",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-12",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-13",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-14",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-15",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-16",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-17",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-18",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-19",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-20",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-21",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-22",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-23",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-24",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-25",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-26",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-27",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-28",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-29",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-30",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     },
+     {
+      "day": "2026-10-31",
+      "name": "node-a04",
+      "runs": 1,
+      "success": true
+     }
+    ]
+   },
+   "status": 200
+  },
+  "status_backup_other_failures": {
+   "json": {
+    "hits": []
+   },
+   "status": 200
+  },
+  "status_time_sync": {
+   "json": {
+    "hits": [
+     {
+      "max_offset_ms": 120,
+      "name": "node-a01",
+      "readings": 8000,
+      "sync_status": "synced"
+     },
+     {
+      "max_offset_ms": 120,
+      "name": "node-a02",
+      "readings": 8000,
+      "sync_status": "synced"
+     },
+     {
+      "max_offset_ms": 120,
+      "name": "node-a03",
+      "readings": 8000,
+      "sync_status": "synced"
+     },
+     {
+      "max_offset_ms": 120,
+      "name": "node-a04",
+      "readings": 8000,
+      "sync_status": "synced"
+     }
+    ]
+   },
+   "status": 200
+  }
+ },
+ "settings": {
+  "accounts": {
+   "business_hours": {
+    "end": 20,
+    "start": 8
+   },
+   "failure_threshold": 5,
+   "failure_window_minutes": 10,
+   "holidays": {
+    "2026": [
+     "2026-10-09"
+    ]
+   }
+  },
+  "collection_targets": {
+   "devices": [
+    "fw-a01",
+    "sw-a01"
+   ],
+   "hosts": [
+    "node-a01",
+    "node-a02",
+    "node-a03",
+    "node-a04"
+   ]
+  },
+  "command_burst": {
+   "threshold": 30,
+   "window_minutes": 2
+  },
+  "devices": {
+   "admin_accounts": [
+    {
+     "accounts": [
+      "fwadmin"
+     ],
+     "device": "fw-a01"
+    }
+   ],
+   "fortigate": [
+    "fw-a01"
+   ],
+   "parsing": {
+    "fortigate": {
+     "part1.login_failures": "auto",
+     "part1.multi_source_login": "auto",
+     "part1.off_hours_login": "auto",
+     "part1.off_hours_privilege": "auto",
+     "part1.unauthorized_account": "auto",
+     "part1.unauthorized_source": "auto"
+    },
+    "switch": {
+     "part1.login_failures": "partial",
+     "part1.off_hours_privilege": "partial"
+    }
+   },
+   "switch": [
+    "sw-a01"
+   ]
+  },
+  "log_management": {
+   "personal_info_system": false,
+   "retention_days": {
+    "backup_logs": 180,
+    "host_status_logs": 365,
+    "security_logs": 365,
+    "system_logs": 365
+   },
+   "time_sync_max_offset_ms": 1000
+  },
+  "personal_info_systems": [
+   "node-a02"
+  ],
+  "sources": {
+   "min_sources": 2,
+   "reference": {
+    "excluded_sources": [
+     {
+      "address": "192.0.2.250",
+      "name": "러너"
+     }
+    ],
+    "internal_addresses": [
+     {
+      "address": "192.0.2.200",
+      "host": "node-a04"
+     }
+    ],
+    "normal_sources": [
+     {
+      "address": "203.0.113.0/24",
+      "name": "사무실"
+     }
+    ],
+    "personal_info_systems": [
+     "node-a02"
+    ]
+   },
+   "window_seconds": 120
+  }
+ }
+}
