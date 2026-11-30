@@ -4,9 +4,7 @@ from typing import Any
 
 import pytest
 
-from tests.unit.test_accounts import _col, _fail, _item, _login, _model, _ok, _results, _server_part_only, _settings
-
-__all__ = ["_server_part_only"]  # autouse fixture를 가져온다
+from tests.unit.test_accounts import _col, _fail, _item, _login, _model, _ok, _results, _settings
 
 # ------------------------------------------------------------------ 2번 로그인 연속 실패
 

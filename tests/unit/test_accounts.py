@@ -6,7 +6,6 @@
 from typing import Any
 
 import pytest
-from ansible_collections.ppzxc.log_review.plugins.module_utils import model as model_module
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period
 
@@ -15,12 +14,6 @@ STARTED = "2026-10-31T22:00:05Z"  # KST 11-01 07:00 -> 2026-10 점검
 HOSTS = ("host-a", "host-b")
 # 2026-10: 03(토)·04(일), 05(월, 대체공휴일), 09(금), 12(월)~16(금) 평일. 아래는 시험용 가짜 목록이다.
 HOLIDAYS = {2026: ["2026-10-03", "2026-10-05", "2026-10-09"]}
-
-
-@pytest.fixture(autouse=True)
-def _server_part_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    """장비 관리자 로그인 몫(devices.EXTENDS)은 장비 티켓이 시험한다. 여기서는 서버 몫의 상태를 그대로 본다."""
-    monkeypatch.setattr(model_module, "EXTENDS", {})
 
 
 def _ok(hits: list[dict[str, Any]]) -> dict[str, Any]:

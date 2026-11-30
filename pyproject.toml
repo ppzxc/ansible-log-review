@@ -37,6 +37,7 @@ testpaths = ["tests"]
 pythonpath = ["collections", "."]
 markers = [
   "slow: ansible-playbook을 실제로 실행하는 테스트(커밋 hook은 제외, CI는 실행)",
+  "devices: 장비 관리자 로그인 몫(devices.EXTENDS)을 켠 채로 도는 테스트",
   "spec(id): 이 테스트가 검증하는 Spec ID(3-Way Spec 검증기가 읽는다)",
 ]
 addopts = "-p no:cacheprovider --strict-markers"

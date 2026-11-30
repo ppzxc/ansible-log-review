@@ -14,6 +14,8 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.period import rev
 from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import build_queries
 from ansible_collections.ppzxc.log_review.plugins.module_utils.results import normalize_results
 
+pytestmark = pytest.mark.devices
+
 GOLDEN = Path(__file__).resolve().parents[1] / "golden" / "log_review"
 SCENARIOS = ["findings", "clean", "partial_failures", "unconfigured", "all_failed"]
 NOS = (1, 2, 3, 4, 5)

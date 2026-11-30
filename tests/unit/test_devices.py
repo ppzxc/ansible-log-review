@@ -3,10 +3,13 @@
 필터 직접 테스트: 조회 결과·기준 설정을 넣고 항목 상태·판정·표만 본다. 장비·계정 이름과 주소는 가짜 값(RFC 5737)이다.
 """
 
+import pytest
 from ansible_collections.ppzxc.log_review.plugins.module_utils import devices
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import result
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period
+
+pytestmark = pytest.mark.devices
 
 TZ = "Asia/Seoul"
 STARTED = "2026-10-31T22:00:05Z"  # KST 11-01 07:00 -> 2026-10 점검

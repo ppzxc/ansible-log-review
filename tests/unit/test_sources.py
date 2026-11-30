@@ -133,8 +133,7 @@ def test_a_login_from_outside_the_normal_sources_is_listed_under_item_7_and_cidr
         ]
     )
     item = _item(m, UNAUTHORIZED)
-    # 장비 그룹이 비면 #7 판정이 7·12번을 일부 자동으로 만든다. 여기서는 출발지 판정만 본다.
-    assert item["status"] in ("auto", "partial") and item["verdict"] == "확인 필요"
+    assert item["status"] == "auto" and item["verdict"] == "확인 필요"
     rows = [dict(zip(item["columns"], r, strict=True)) for r in item["rows"]]
     assert [(r["접속 위치"], r["대상 호스트"], r["계정"], r["건수"], r["개인정보처리시스템"]) for r in rows] == [
         ("(접속 위치 없음)", "h-web", "frank", 1, "아니오"),
@@ -154,8 +153,7 @@ def test_a_missing_personal_info_list_marks_the_rows_unspecified_not_no():
 @pytest.mark.spec("SCE-003")
 def test_logins_only_from_normal_sources_are_no_finding_under_item_7():
     item = _item(_model(logins=[_login("h-web", "carol", OFFICE), _login("h-db", "bob", "198.51.100.1")]), UNAUTHORIZED)
-    # 장비 그룹이 비면 #7 판정이 7·12번을 일부 자동으로 만든다. 여기서는 출발지 판정만 본다.
-    assert item["status"] in ("auto", "partial") and item["verdict"] == "이상 없음"
+    assert item["status"] == "auto" and item["verdict"] == "이상 없음"
 
 
 @pytest.mark.spec("SCE-005")
@@ -172,7 +170,7 @@ def test_a_failed_login_search_is_a_query_failure_of_items_6_and_7_only():
     m = _model(results={"source_logins": {"ok": False, "hits": [], "error": "HTTP 401(인증·권한)"}})
     for key in (RELOGIN, UNAUTHORIZED):
         assert _item(m, key)["status_label"] == "조회 실패(HTTP 401(인증·권한))"
-    assert _item(m, MULTI)["status"] in ("auto", "partial")  # 장비 그룹이 비면 partial(#7)
+    assert _item(m, MULTI)["status"] == "auto"
 
 
 EXCLUDED = [{"address": RELAY, "name": "Semaphore 러너"}]
