@@ -58,7 +58,8 @@ def test_parts_two_and_three_are_in_the_model_as_skeletons():
 
 
 @pytest.mark.spec("RPT-010")
-def test_an_item_without_a_judge_is_unavailable_not_implemented_never_ok():
+def test_an_item_without_a_judge_is_unavailable_not_implemented_never_ok(monkeypatch):
+    monkeypatch.delitem(core.JUDGES, "part3.previous_signed_copy")  # 판정이 아직 없는 항목을 흉내 낸다
     m = _model()
     for key in ("part3.previous_signed_copy",):
         item = _item(m, key)
@@ -178,7 +179,7 @@ def test_a_failed_query_fails_only_its_item_and_the_other_items_keep_their_statu
         settings={"sources": {"reference": reference}},
     )
     assert _item(m, "part1.multi_source_login")["status_label"] == "조회 실패(HTTP 503)"
-    assert _item(m, "part3.previous_signed_copy")["status_label"] == "점검 불가(미구현)"
+    assert _item(m, "part3.previous_signed_copy")["status_label"] == "점검 불가(전월 서명본 확인 안 함)"
     assert len(m["part1"]) == 19 and len(m["part3"]) == 6
 
 

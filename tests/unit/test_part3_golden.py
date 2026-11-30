@@ -1,10 +1,11 @@
-"""3부 1~5번과 1부 12번을 golden(원본 68f1421 출력)과 맞춘다. 6번(전월 서명본)은 서명본 티켓 몫이다."""
+"""3부 1~5번과 1부 12번을 golden(원본 68f1421 출력)과 맞춘다. 6번(전월 서명본)은 첫 정기 실행(unconfigured)만 의도된 이탈 D5로 새 기대값이다."""
 
 import copy
 import json
 from pathlib import Path
 
 import pytest
+from ansible_collections.ppzxc.log_review.plugins.module_utils import signed
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period
 from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import build_queries
@@ -59,6 +60,8 @@ def _model(inputs, expected):
     if isinstance(settings.get("sources"), dict):
         settings["sources"]["managed_addresses"] = expected["managed_addresses"]
     period = review_period(meta["started_at"], meta["timezone"])
+    prev = inputs["previous_signed"]
+    settings["previous_signed_copy"] = signed.previous_lookup(prev["history"], meta, prev["response"], meta["timezone"])
     return build_model(_results(inputs, period), {**meta, "period": period, "settings": settings})
 
 
@@ -68,6 +71,23 @@ def test_part3_items_one_to_five_match_the_golden_status_and_tables(name):
     inputs, expected = _load(name)
     got = [{k: i[k] for k in FIELDS} for i in _model(inputs, expected)["part3"][:5]]
     assert got == [{k: i[k] for k in FIELDS} for i in expected["model"]["part3"][:5]]
+
+
+@pytest.mark.spec("SGN-001")
+@pytest.mark.parametrize("name", [n for n in SCENARIOS if n != "unconfigured"])
+def test_part3_item_6_matches_the_golden(name):
+    inputs, expected = _load(name)
+    fields = [f for f in FIELDS if f != "method"]  # 방법 문구만 다르다(Audit Baseline이 이 저장소에 없다)
+    got = {k: _model(inputs, expected)["part3"][5][k] for k in fields}
+    assert got == {k: expected["model"]["part3"][5][k] for k in fields}
+
+
+@pytest.mark.spec("SGN-002")
+def test_the_first_scheduled_run_says_baseline_not_none_unlike_the_golden():
+    inputs, expected = _load("unconfigured")
+    item = _model(inputs, expected)["part3"][5]
+    assert item["summary"] == "전월 서명본: 기준 없음(첫 정기 실행)"  # golden: 전월 정기 실행 없음 (D5)
+    assert item["status"] == "unavailable"
 
 
 @pytest.mark.spec("STA-008")
