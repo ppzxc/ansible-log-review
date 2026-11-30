@@ -34,6 +34,7 @@ KV v2, 읽기(`read`)만 필요하다(쓰기·`list` 없음). 정책 자체는 i
 | `secrets/services/openobserve/readonly` | `secrets/data/services/openobserve/readonly` | 조회 전용 `username`·`password` | `basic_auth.schema.json` | 실패 |
 | `inventory/config/log_review` | `inventory/data/config/log_review` | 기준 목록(`log_review_reference`): 정상 출발지 등 | `log_review.schema.json` | 실패, 스키마 위반도 실패 |
 | `inventory/config/host_audit` | `inventory/data/config/host_audit` | 메일 받는 사람 `mail_recipients` | `host_audit.schema.json` | 문서가 없으면 받는 사람 없음, 읽기 거부·형식 위반은 실패 |
+| `inventory/assets/<이름>/endpoints` | `inventory/data/assets/+/endpoints` | 대상 호스트·장비의 접속 주소(1부 6·7번 관리 호스트 주소, `sources.md`) | 스키마 검사 없음, 주소만 읽음 | 문서가 없으면(404) 주소 없음, 읽기 거부·연결 오류는 실패 |
 
 AppRole 로그인(`auth/approle/login`)도 쓴다. 스키마는 `schemas/openbao/`(`index.yml`이 문서 경로와 짝을 짓는다).
 결과는 실행 중 팩트다: `log_review_openobserve`(비밀 없음), `log_review_openobserve_username`·`_password`, `log_review_reference`,
