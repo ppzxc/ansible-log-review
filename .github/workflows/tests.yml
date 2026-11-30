@@ -1,0 +1,67 @@
+name: tests
+
+on:
+  pull_request:
+  push:
+    branches: [main, "spec/**"]
+  workflow_dispatch:
+
+# 공개 저장소라 로그도 공개다. 시크릿을 주입하지 않고 읽기 권한만 쓴다.
+permissions:
+  contents: read
+
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  UV_FROZEN: "1"
+
+jobs:
+  # 커밋 hook과 같은 정적 검사를 저장소 전체에 돌린다(hook은 로컬에서 우회될 수 있다).
+  lint:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync
+      - run: uv run ansible-galaxy collection install -r collections/requirements.yml -p collections
+      - name: secrets (gitleaks, 저장소 전체)
+        run: bash scripts/secret-scan.sh --all
+      - name: infra details (저장소 전체)
+        run: uv run python scripts/check_infra_details.py --all
+      - name: 3-Way Spec
+        run: uv run python scripts/validate_specs.py
+      - run: uv run ruff check .
+      - run: uv run ruff format --check .
+      - run: uv run mypy
+      - run: uv run ansible-lint --nocolor
+
+  # 전체 pytest(slow 포함: ansible-playbook 로컬 E2E)
+  pytest:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync
+      - run: uv run ansible-galaxy collection install -r collections/requirements.yml -p collections
+      - run: uv run pytest -n 4 --timeout=900 --durations=10
+
+  # 플레이북 경계 E2E: 컨테이너 한 대 + 러너 쪽 가짜 OpenObserve, 출력 디렉터리 검사.
+  molecule:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+      - run: uv sync --all-groups
+      - run: uv run ansible-galaxy collection install -r collections/requirements.yml -p collections
+      - run: uv run molecule test

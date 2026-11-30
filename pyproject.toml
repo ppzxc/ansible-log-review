@@ -1,0 +1,80 @@
+[project]
+name = "log-review"
+version = "0.1.0"
+description = "월간 로그 점검(ISMS-P 2.9.5) Log Review Report Ansible playbook 프로젝트와 순수 Python 판정 엔진"
+requires-python = ">=3.12"
+dependencies = []
+
+[dependency-groups]
+# 러너·개발 공통 도구. 버전은 uv.lock이 고정한다(lefthook·CI가 `uv run --frozen`으로 쓴다).
+dev = [
+  "ansible-core==2.21.4",
+  "jsonschema==4.26.0",
+  "PyYAML==6.0.3",
+  "pytest==9.0.2",
+  "pytest-xdist==3.8.0",
+  "pytest-timeout>=2.4,<3",
+  "ruff>=0.14,<1",
+  "mypy>=1.18,<2",
+  "types-PyYAML",
+  "types-jsonschema",
+  "ansible-lint>=25.9,<27",
+]
+molecule = [
+  "molecule==26.8.0",
+  "molecule-plugins[docker]==26.7.15",
+  "docker==7.2.0",
+]
+
+[tool.uv]
+default-groups = ["dev"]
+package = false
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+# 순수 Python 핵심은 인접 컬렉션의 plugins/module_utils/에 있다. collections/를 경로에 두면
+# `from ansible_collections.ppzxc.log_review.plugins.module_utils.period import ...`로 그대로 import된다.
+pythonpath = ["collections", "."]
+markers = [
+  "slow: ansible-playbook을 실제로 실행하는 테스트(커밋 hook은 제외, CI는 실행)",
+  "spec(id): 이 테스트가 검증하는 Spec ID(3-Way Spec 검증기가 읽는다)",
+]
+addopts = "-p no:cacheprovider --strict-markers"
+
+[tool.ruff]
+line-length = 120
+target-version = "py312"
+extend-exclude = ["collections/ansible_collections/community", "collections/ansible_collections/ansible"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "PL", "RUF"]
+ignore = [
+  "PLR2004", # 테스트의 기대값 리터럴
+  "PLR0913", # 필터 어댑터는 Ansible 인자 순서를 그대로 받는다
+  "RUF001",  # 한국어 문장 부호(·, —)
+  "RUF002",
+  "RUF003",
+]
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["PLC0415"]
+# Ansible 모듈·필터는 DOCUMENTATION·EXAMPLES 문자열을 import보다 먼저 둔다(ansible-doc 규칙).
+"collections/ansible_collections/ppzxc/log_review/plugins/filter/**" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+mypy_path = "collections"
+explicit_package_bases = true
+namespace_packages = true
+files = ["collections/ansible_collections/ppzxc/log_review/plugins", "scripts", "tests"]
+exclude = ["collections/ansible_collections/(community|ansible)/"]
+
+[[tool.mypy.overrides]]
+module = ["ansible.*"]
+ignore_missing_imports = true
+
+[[tool.mypy.overrides]]
+module = ["tests.*"]
+disallow_untyped_defs = false
+disallow_any_generics = false

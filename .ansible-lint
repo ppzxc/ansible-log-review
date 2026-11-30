@@ -1,0 +1,16 @@
+---
+profile: production
+exclude_paths:
+  - .venv/
+  - .bin/
+  - .cache/
+  - output/
+  - collections/ansible_collections/community/
+  - collections/ansible_collections/ansible/
+  - tests/fixtures/
+  - tests/golden/
+  - ansible-navigator.yml
+skip_list:
+  # 사용자 설정 변수는 롤과 무관하게 log_review_* 한 이름공간을 쓴다(롤마다 접두어를 붙이면 같은 설정이 롤마다 다른 이름이 된다).
+  - var-naming[no-role-prefix]
+offline: true
