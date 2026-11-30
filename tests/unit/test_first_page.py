@@ -62,7 +62,7 @@ def test_the_dashboard_lists_findings_unchecked_items_and_part3_status():
     assert 12 not in d["unchecked_part1"]
     assert d["unchecked_part1"][0] == 1 and 8 in d["unchecked_part1"]
     assert [p["no"] for p in d["part3"]] == list(range(1, 7))
-    assert d["part3"][0]["status_label"] == "점검 불가(미구현)"
+    assert d["part3"][5]["status_label"] == "점검 불가(미구현)"  # 전월 서명본은 서명본 티켓 몫
     assert [c["count"] for c in d["cards"]] == [c["count"] for c in m["counts"]]
 
 

@@ -30,6 +30,7 @@
                    'hosts': groups['log_review_hosts'] | default([]),
                    'devices': (groups['log_review_fortigate'] | default([])) + (groups['log_review_switches'] | default([])),
                  },
+                 'log_management': log_review_log_management,
                  'sources': {
                    'reference': log_review_reference,
                    'managed_addresses': _managed,

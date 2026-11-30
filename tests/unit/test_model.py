@@ -60,7 +60,7 @@ def test_parts_two_and_three_are_in_the_model_as_skeletons():
 @pytest.mark.spec("RPT-010")
 def test_an_item_without_a_judge_is_unavailable_not_implemented_never_ok():
     m = _model()
-    for key in ("part1.unauthorized_account", "part1.command_burst", "part3.retention"):
+    for key in ("part1.unauthorized_account", "part1.command_burst", "part3.previous_signed_copy"):
         item = _item(m, key)
         assert item["status"] == "unavailable"
         assert item["status_label"] == "점검 불가(미구현)"

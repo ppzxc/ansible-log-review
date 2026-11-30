@@ -9,7 +9,7 @@
 - ``managed_addresses``: 인벤토리에서 계산한 내부 주소 대응 ``{주소: 관리번호}``.
 - ``window_seconds``·``min_sources``: 임곗값(기본 120초·접속 위치 2개).
 
-shortcut: 수집 공백(3부 1번) 호스트를 '일부 자동'으로 낮추는 연결은 3부 판정이 생기는 티켓에서 더한다.
+수집 공백(3부 1번) 호스트가 있으면 그 호스트는 그 날짜를 점검하지 못한 것이라 '일부 자동'으로 낮춘다.
 """
 
 from __future__ import annotations
@@ -18,9 +18,10 @@ import ipaddress
 from datetime import UTC, datetime
 from typing import Any
 
-from ansible_collections.ppzxc.log_review.plugins.module_utils.common import FINDING_NOTE, to_int, tz
+from ansible_collections.ppzxc.log_review.plugins.module_utils.common import FINDING_NOTE, gap_label, to_int, tz
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
     AUTO,
+    PARTIAL,
     VERDICT_CHECK,
     VERDICT_OK,
     failed,
@@ -181,8 +182,12 @@ def judge_multi_source(ctx: dict[str, Any]) -> dict[str, Any]:
             )
     criterion = f"같은 계정이 {window}초 안(경계 포함)에 접속 위치 {min_sources}곳 이상에서 로그인 성공하면 확인 필요"
     summary = f"해당 {len(rows)}건(계정 {len({x[0] for x in rows})}개)"
+    hosts = {str(h) for h in ((ctx["settings"].get("collection_targets") or {}).get("hosts") or [])}
+    gap = sorted(n for n in ctx["collection_gap"] if n in hosts)
+    if gap:
+        summary += f" · {gap_label(gap)}는 그 날짜를 점검하지 못함"
     return result(
-        AUTO,
+        PARTIAL if gap else AUTO,
         VERDICT_CHECK if rows else VERDICT_OK,
         summary=summary,
         columns=COLUMNS if rows else [],
