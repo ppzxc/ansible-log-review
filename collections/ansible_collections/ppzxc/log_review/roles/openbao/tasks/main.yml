@@ -1,0 +1,21 @@
+---
+# OpenBao 모드(러너 localhost): 인벤토리에 log_review_openbao 블록이 있을 때만 설정을 OpenBao에서 읽는다. 없으면 OpenBao를 부르지 않는다.
+# 읽지 못하거나 설정 문서가 스키마에 맞지 않으면 여기서 실행이 실패한다(조용히 빈 값으로 넘어가지 않는다). docs/spec/openbao.md
+# 두 태스크 모두 응답·자격증명을 다루므로 no_log다(실패 사유는 문서 경로·키 이름뿐이고 lookup이 표시 채널로 낸다).
+- name: Use the settings from OpenBao
+  when: log_review_openbao is defined
+  block:
+    - name: "[BAO-001] Read the Log Review settings from OpenBao (AppRole from the environment)"
+      ansible.builtin.set_fact:
+        _log_review_bao: "{{ lookup('ppzxc.log_review.openbao_settings', config=log_review_openbao) }}"
+      no_log: true
+
+    - name: "[BAO-002] Apply the OpenBao settings to the run"
+      ansible.builtin.set_fact:
+        log_review_openobserve: "{{ _log_review_bao.openobserve | dict2items | rejectattr('key', 'in', ['username', 'password']) | items2dict }}"
+        log_review_openobserve_username: "{{ _log_review_bao.openobserve.username }}"
+        log_review_openobserve_password: "{{ _log_review_bao.openobserve.password }}"
+        log_review_reference: "{{ _log_review_bao.reference }}"
+        log_review_mail_recipients: "{{ _log_review_bao.mail_recipients }}"
+        _log_review_bao: null
+      no_log: true

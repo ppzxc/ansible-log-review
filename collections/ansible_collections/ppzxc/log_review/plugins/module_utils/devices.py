@@ -23,6 +23,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from ansible_collections.ppzxc.log_review.plugins.module_utils import collection
 from ansible_collections.ppzxc.log_review.plugins.module_utils import sources as _sources
 from ansible_collections.ppzxc.log_review.plugins.module_utils.common import (
     FINDING_NOTE,
@@ -45,10 +46,8 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
 
 COMMAND_BURST = "part1.command_burst"
 SUDO_MINUTELY = "command_burst_sudo_minutely"
-# 3부 1번(수집 공백) 조회 이름. 3부 판정이 같은 이름으로 조회한다.
-HOSTS_DAILY = "collection_hosts_daily"
 FORTIGATE, SWITCH = "fortigate", "switch"
-_COLLECTION = {FORTIGATE: "collection_fortigate_daily", SWITCH: "collection_switch_daily"}
+_COLLECTION = {FORTIGATE: collection.FORTIGATE_DAILY, SWITCH: collection.SWITCH_DAILY}
 FORTIGATE_LOGINS = "device_fortigate_logins"
 FORTIGATE_CHANGES = "device_fortigate_changes"
 SWITCH_FAILURES = "device_switch_login_failures"
@@ -160,7 +159,7 @@ def coverage(ctx: dict[str, Any]) -> tuple[list[str], str]:
     """(로그가 없는 날이 있는 호스트 목록, 공백을 확인하지 못한 사유)."""
     hosts = [_text(h) for h in ((ctx["settings"].get("collection_targets") or {}).get("hosts") or [])]
     gap = sorted(set(hosts) & set(ctx["collection_gap"]))
-    status = ctx["results"].get(HOSTS_DAILY)
+    status = ctx["results"].get(collection.HOSTS_DAILY)
     unknown = ""
     if hosts and not (status or {}).get("ok"):
         unknown = f"로그가 없는 날을 확인하지 못함({(status or {}).get('error') or '조회하지 않음'})"

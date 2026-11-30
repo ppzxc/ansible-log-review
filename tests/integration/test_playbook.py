@@ -232,3 +232,33 @@ def test_without_device_groups_the_report_says_so_instead_of_no_finding(tmp_path
         done = _run(tmp_path, o2.url, "-i", str(_device_inventory(tmp_path, with_groups=False)))
     assert done.returncode == 0, done.stdout + done.stderr
     assert "점검 불가(장비 그룹 비어 있음)" in _report(tmp_path)
+
+
+def _daily_hosts(body: dict) -> tuple[int, dict]:
+    """system_logs 일자별 조회에는 host-a 로그만 있다(10월 내내)."""
+    if 'FROM "system_logs" GROUP BY' in body["query"]["sql"]:
+        return ok_hits([{"name": "host-a", "day": f"2026-10-{d:02d}", "records": 5} for d in range(1, 32)])
+    return ok_hits([])
+
+
+@pytest.mark.spec("STA-010")
+def test_the_collection_targets_come_from_the_inventory_and_a_host_added_there_enters_the_gap_check(tmp_path):
+    inv = tmp_path / "hosts.yml"
+    inv.write_text(
+        "all:\n  children:\n    log_review_hosts:\n      hosts:\n        host-a: {}\n        host-new: {}\n",
+        encoding="utf-8",
+    )
+    with FakeOpenObserve(_daily_hosts) as o2:
+        done = _run(tmp_path, o2.url, "-i", str(inv))
+    assert done.returncode == 0, done.stdout + done.stderr
+    html = _report(tmp_path)
+    assert "host-new" in html and "점검 기간 내내 로그 없음" in html
+    assert "일부 날짜 로그 없음</td>" not in html  # 로그가 있는 host-a는 공백이 아니다
+
+
+@pytest.mark.spec("STA-010")
+def test_the_log_management_defaults_give_a_retention_table_without_any_configuration(tmp_path):
+    with FakeOpenObserve() as o2:
+        done = _run(tmp_path, o2.url)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "로그 종류 3개 중 기준 미달 0" in _report(tmp_path)

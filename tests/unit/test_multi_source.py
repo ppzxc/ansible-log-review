@@ -141,3 +141,28 @@ def test_the_model_header_collects_the_criteria_of_judged_items_only():
 def test_the_item_states_its_method():
     item = _item(_model(minutes=[_minute("alice", OFFICE, T0)]))
     assert "로그인 성공 기록" in item["method"]
+
+
+@pytest.mark.spec("STA-009")
+def test_a_host_in_the_collection_gap_makes_the_item_partial_not_a_plain_no_finding():
+    days = [{"name": "host-a", "day": f"2026-10-{d:02d}", "records": 1} for d in range(1, 32)]  # host-b: 전월 로그 없음
+    results = {
+        "source_login_minutes": _ok([]),
+        "collection_hosts_daily": _ok(days),
+        "collection_switch_daily": _ok([]),
+        "collection_fortigate_daily": _ok([]),
+    }
+    settings = {
+        "sources": {"reference": REFERENCE},
+        "collection_targets": {"hosts": ["host-a", "host-b"], "devices": []},
+    }
+    meta = {
+        "run_id": "r",
+        "started_at": STARTED,
+        "timezone": TZ,
+        "period": review_period(STARTED, TZ),
+        "settings": settings,
+    }
+    item = _item(build_model(results, meta))
+    assert (item["status"], item["verdict"]) == ("partial", "이상 없음")
+    assert "host-b" in item["summary"] and "host-a" not in item["summary"]
