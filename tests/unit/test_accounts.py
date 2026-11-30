@@ -6,6 +6,7 @@
 from typing import Any
 
 import pytest
+from ansible_collections.ppzxc.log_review.plugins.module_utils import model as model_module
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period
 
@@ -14,6 +15,12 @@ STARTED = "2026-10-31T22:00:05Z"  # KST 11-01 07:00 -> 2026-10 점검
 HOSTS = ("host-a", "host-b")
 # 2026-10: 03(토)·04(일), 05(월, 대체공휴일), 09(금), 12(월)~16(금) 평일. 아래는 시험용 가짜 목록이다.
 HOLIDAYS = {2026: ["2026-10-03", "2026-10-05", "2026-10-09"]}
+
+
+@pytest.fixture(autouse=True)
+def _server_part_only(monkeypatch: pytest.MonkeyPatch) -> None:
+    """장비 관리자 로그인 몫(devices.EXTENDS)은 장비 티켓이 시험한다. 여기서는 서버 몫의 상태를 그대로 본다."""
+    monkeypatch.setattr(model_module, "EXTENDS", {})
 
 
 def _ok(hits: list[dict[str, Any]]) -> dict[str, Any]:
@@ -28,6 +35,7 @@ def _results(
     success: Any = (), failures: Any = (), invalid: Any = (), privilege: Any = (), changes: Any = (), **override: Any
 ) -> dict[str, Any]:
     out = {
+        "collection_hosts_daily": _ok([r for h in HOSTS for r in _daily(h)]),
         "accounts_ssh_success_hourly": _ok(list(success)),
         "accounts_ssh_failure_minutely": _ok(list(failures)),
         "accounts_ssh_invalid_user": _ok(list(invalid)),
@@ -181,6 +189,30 @@ def test_item1_a_failed_success_query_is_query_failure():
 def test_item1_states_the_registered_account_rule_as_its_criterion():
     i = _item(_model(), 1)
     assert "root" in i["criterion"] and "초기 접속용" in i["criterion"] and i["method"]
+
+
+OCT = [f"2026-10-{d:02d}" for d in range(1, 32)]
+
+
+def _daily(host: str) -> list[dict[str, Any]]:
+    return [{"name": host, "day": d, "records": 3} for d in OCT]
+
+
+@pytest.mark.spec("ACC-014")
+def test_a_host_with_a_collection_gap_is_shown_on_the_item_and_never_judged_ok():
+    res = _results(collection_hosts_daily=_ok(_daily("host-a")))  # host-b는 전월 로그 없음
+    i = _item(_model(res), 1)
+    assert i["status"] == "partial" and i["verdict"] == "확인 필요"
+    assert _col(i, "호스트") == ["host-b"] and "로그가 없는 날" in _col(i, "비고")[0]
+    assert "로그가 없는 날이 있는 호스트 1대(host-b)" in i["summary"]
+    assert "로그가 없는 날이 있는 호스트 1대(host-b)" in _item(_model(res), 5)["summary"]
+
+
+@pytest.mark.spec("ACC-014")
+def test_when_the_collection_gap_is_unknown_the_item_does_not_say_ok():
+    i = _item(_model(_results(collection_hosts_daily=_fail())), 1)
+    assert i["status"] == "partial" and i["verdict"] == "확인 필요"
+    assert "로그가 없는 날을 확인하지 못함" in i["summary"]
 
 
 @pytest.mark.spec("ACC-012")

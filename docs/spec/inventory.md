@@ -12,7 +12,7 @@
 
 호스트의 접속 주소는 인벤토리 변수 `ansible_host`(또는 `ip`)에서 읽어 관리 호스트 주소로 쓴다. 호스트에는 접속하지 않는다.
 설정은 인벤토리 변수와 Environment로 넣는다(Semaphore 인벤토리는 static이다): `log_review_run_kind`, `log_review_signoff_roles`,
-`log_review_reference`(정상 접속 위치 등 기준 목록 문서), `log_review_openobserve`(주소·조직, 비밀 아님).
+`log_review_reference`(정상 접속 위치 등 기준 목록 문서), `log_review_log_management`(3부 보존 일수·시각 오차 기준, 기본값 있음, `status.md`), `log_review_openobserve`(주소·조직, 비밀 아님).
 
 ## 롤 분할
 

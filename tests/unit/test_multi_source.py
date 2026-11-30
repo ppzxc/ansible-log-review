@@ -68,7 +68,8 @@ def test_the_same_account_from_two_sources_within_two_minutes_is_listed_and_the_
             _minute("dave", OFFICE, T0 + 60 * S),  # 접속 위치 하나: 아님
         ]
     )
-    assert item["status"] == "auto" and item["verdict"] == "확인 필요"
+    # 장비 설정이 없으면 장비 몫이 점검 불가(장비 그룹 비어 있음)라 항목은 일부 자동이다
+    assert item["status"] == "partial" and item["verdict"] == "확인 필요"
     assert [r["계정"] for r in rows] == ["alice", "bob"]
     assert rows[0]["접속 위치"] == "192.0.2.77, 203.0.113.10(사무실)"
     assert rows[0]["시작"] == "2026-10-15 10:00" and rows[0]["끝"] == "2026-10-15 10:01" and rows[0]["건수"] == 2
@@ -76,7 +77,9 @@ def test_the_same_account_from_two_sources_within_two_minutes_is_listed_and_the_
 
 def test_no_account_with_two_sources_is_no_finding():
     item = _item(_model(minutes=[_minute("alice", OFFICE, T0), _minute("alice", OFFICE, T0 + 60 * S)]))
-    assert item["status_label"] == "자동 점검" and item["verdict"] == "이상 없음"
+    assert (
+        item["status_label"] == "일부 자동" and item["verdict"] == "이상 없음"
+    )  # 장비 그룹 비어 있음(장비 몫 점검 불가)
     assert item["rows"] == [] and item["columns"] == []
 
 
@@ -138,3 +141,28 @@ def test_the_model_header_collects_the_criteria_of_judged_items_only():
 def test_the_item_states_its_method():
     item = _item(_model(minutes=[_minute("alice", OFFICE, T0)]))
     assert "로그인 성공 기록" in item["method"]
+
+
+@pytest.mark.spec("STA-009")
+def test_a_host_in_the_collection_gap_makes_the_item_partial_not_a_plain_no_finding():
+    days = [{"name": "host-a", "day": f"2026-10-{d:02d}", "records": 1} for d in range(1, 32)]  # host-b: 전월 로그 없음
+    results = {
+        "source_login_minutes": _ok([]),
+        "collection_hosts_daily": _ok(days),
+        "collection_switch_daily": _ok([]),
+        "collection_fortigate_daily": _ok([]),
+    }
+    settings = {
+        "sources": {"reference": REFERENCE},
+        "collection_targets": {"hosts": ["host-a", "host-b"], "devices": []},
+    }
+    meta = {
+        "run_id": "r",
+        "started_at": STARTED,
+        "timezone": TZ,
+        "period": review_period(STARTED, TZ),
+        "settings": settings,
+    }
+    item = _item(build_model(results, meta))
+    assert (item["status"], item["verdict"]) == ("partial", "이상 없음")
+    assert "host-b" in item["summary"] and "host-a" not in item["summary"]

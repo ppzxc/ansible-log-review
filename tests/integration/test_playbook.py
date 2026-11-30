@@ -158,3 +158,107 @@ def test_every_run_gets_its_own_run_id_and_directory(tmp_path):
     assert RUN_ID in dirs and "lr-20261130T220005Z" in dirs and len(dirs) == 3
     assert all(re.fullmatch(r"lr-\d{8}T\d{6}Z", d) for d in dirs)
     assert (tmp_path / "output" / "lr-20261130T220005Z" / "log-review-lr-20261130T220005Z.html").is_file()
+
+
+def _device_inventory(tmp_path: Path, with_groups: bool = True) -> Path:
+    groups = (
+        """
+    log_review_fortigate:
+      hosts:
+        fw-zz:
+    log_review_switches:
+      hosts:
+        sw-zz:
+"""
+        if with_groups
+        else ""
+    )
+    path = tmp_path / "inventory.yml"
+    path.write_text(
+        f"""---
+all:
+  children:
+    log_review_hosts:
+      hosts:
+        host-zz:
+          ansible_host: 192.0.2.10
+{groups}  vars:
+    log_review_reference:
+      normal_sources:
+        - {{address: 203.0.113.10, name: office}}
+      device_admin_accounts:
+        - {{device: fw-zz, accounts: [fwadmin]}}
+""",
+        encoding="utf-8",
+    )
+    return path
+
+
+def _firewall_logins(body: dict) -> tuple[int, dict]:
+    sql = body["query"]["sql"]
+    if "fortigate-syslog" not in sql or "event_action = 'login'" not in sql:
+        return ok_hits([])
+    row = {
+        "device": "fw-zz",
+        "source": "203.0.113.10",
+        "outcome": "success",
+        "logins": 1,
+        "first_us": T0,
+        "last_us": T0,
+    }
+    return ok_hits(
+        [
+            {**row, "user": "fwadmin", "minute": "2026-10-15 10:00"},
+            {**row, "user": "intruder", "minute": "2026-10-15 10:05"},
+        ]
+    )
+
+
+@pytest.mark.spec("DEV-001")
+@pytest.mark.spec("DEV-004")
+def test_the_device_list_comes_from_the_inventory_groups_and_the_report_lists_the_device_sections(tmp_path):
+    with FakeOpenObserve(_firewall_logins) as o2:
+        done = _run(tmp_path, o2.url, "-i", str(_device_inventory(tmp_path)))
+    assert done.returncode == 0, done.stdout + done.stderr
+    html = _report(tmp_path)
+    assert 'data-kind="fortigate"' in html and "intruder" in html and "fw-zz" in html
+    assert "장비 관리자 로그인 — 스위치" in html and "점검 불가(파싱 없음)" in html
+    assert 'data-no="13"' in html and "sudo" in html
+
+
+@pytest.mark.spec("DEV-002")
+def test_without_device_groups_the_report_says_so_instead_of_no_finding(tmp_path):
+    with FakeOpenObserve() as o2:
+        done = _run(tmp_path, o2.url, "-i", str(_device_inventory(tmp_path, with_groups=False)))
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "점검 불가(장비 그룹 비어 있음)" in _report(tmp_path)
+
+
+def _daily_hosts(body: dict) -> tuple[int, dict]:
+    """system_logs 일자별 조회에는 host-a 로그만 있다(10월 내내)."""
+    if 'FROM "system_logs" GROUP BY' in body["query"]["sql"]:
+        return ok_hits([{"name": "host-a", "day": f"2026-10-{d:02d}", "records": 5} for d in range(1, 32)])
+    return ok_hits([])
+
+
+@pytest.mark.spec("STA-010")
+def test_the_collection_targets_come_from_the_inventory_and_a_host_added_there_enters_the_gap_check(tmp_path):
+    inv = tmp_path / "hosts.yml"
+    inv.write_text(
+        "all:\n  children:\n    log_review_hosts:\n      hosts:\n        host-a: {}\n        host-new: {}\n",
+        encoding="utf-8",
+    )
+    with FakeOpenObserve(_daily_hosts) as o2:
+        done = _run(tmp_path, o2.url, "-i", str(inv))
+    assert done.returncode == 0, done.stdout + done.stderr
+    html = _report(tmp_path)
+    assert "host-new" in html and "점검 기간 내내 로그 없음" in html
+    assert "일부 날짜 로그 없음</td>" not in html  # 로그가 있는 host-a는 공백이 아니다
+
+
+@pytest.mark.spec("STA-010")
+def test_the_log_management_defaults_give_a_retention_table_without_any_configuration(tmp_path):
+    with FakeOpenObserve() as o2:
+        done = _run(tmp_path, o2.url)
+    assert done.returncode == 0, done.stdout + done.stderr
+    assert "로그 종류 3개 중 기준 미달 0" in _report(tmp_path)

@@ -9,8 +9,8 @@
 - ``business_hours``(``{'start': 8, 'end': 20}``, 정시), ``holidays``(``{연도: ['YYYY-MM-DD', ...]}``), ``failure_threshold``·
   ``failure_window_minutes``. ``settings['personal_info_systems']``(호스트 이름 목록)가 없으면 '미지정'이다.
 
-shortcut: 수집 공백(3부 1번) 호스트는 ``ctx['collection_gap']``로 받는다. 공백 조회 자체를 확인하지 못한 경우의 '일부 자동' 처리는
-3부 판정이 생기는 티켓에서 더한다.
+수집 공백(3부 1번) 호스트는 ``ctx['collection_gap']``로, 공백 조회를 못 한 경우는 3부 조회 결과로 알아 둘 다 '이상 없음'으로 단정하지 않는다.
+shortcut: devices.py에도 같은 공백·업무시간·실패 구간 계산이 있다. 합치는 일은 이 두 모듈을 손볼 때 한다.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ from collections.abc import Callable
 from datetime import date, datetime, timedelta
 from typing import Any
 
+from ansible_collections.ppzxc.log_review.plugins.module_utils import collection
 from ansible_collections.ppzxc.log_review.plugins.module_utils.common import (
     FINDING_NOTE,
     GAP_NOTE,
@@ -202,9 +203,15 @@ def account_hosts(
 # ------------------------------------------------------------------ 공통 마무리
 
 
-def _gap(ctx: dict[str, Any]) -> list[str]:
+def _coverage(ctx: dict[str, Any]) -> tuple[list[str], str]:
+    """(로그가 없는 날이 있는 호스트, 공백을 확인하지 못한 사유). 1부 판정은 이 둘을 결과에 붙인다."""
     hosts = {_text(h) for h in ((ctx["settings"].get("collection_targets") or {}).get("hosts") or [])}
-    return sorted(hosts & set(ctx.get("collection_gap") or ()))
+    gap = sorted(hosts & set(ctx.get("collection_gap") or ()))
+    daily = ctx["results"].get(collection.HOSTS_DAILY)
+    unknown = ""
+    if hosts and not (daily or {}).get("ok"):
+        unknown = f"로그가 없는 날을 확인하지 못함({(daily or {}).get('error') or '조회하지 않음'})"
+    return gap, unknown
 
 
 def _names(hosts: list[str]) -> str:
@@ -228,7 +235,7 @@ def _finish(
     공백 호스트는 발견 행이 없어도 행으로 남고, 공백이 있거나 등록 계정을 모르는 호스트가 있으면 '이상 없음'이 될 수 없다.
     """
     pii = _pii(ctx)
-    gap = _gap(ctx)
+    gap, unknown = _coverage(ctx)
     out_rows: list[list[Any]] = []
     seen: set[str] = set()
     for row, note in rows:
@@ -242,6 +249,8 @@ def _finish(
     parts = [summary, *[n for n in notes if n]]
     if gap:
         parts.append(f"{gap_label(gap)}는 그 날짜를 점검하지 못함")
+    if unknown:
+        parts.append(unknown)
     if pii is None:
         parts.append("개인정보처리시스템 표시: 미지정")
     else:
@@ -251,11 +260,11 @@ def _finish(
     if len(out_rows) > MAX_ROWS:
         parts.append(f"표는 앞 {MAX_ROWS}행만 싣는다(전체 {len(out_rows)}행)")
         out_rows = out_rows[:MAX_ROWS]
-    if status == AUTO and (gap or undeclared):
+    if status == AUTO and (gap or unknown or undeclared):
         status = PARTIAL
-    check = bool(findings or gap or undeclared)
+    check = bool(findings or gap or unknown or undeclared)
     verdict = VERDICT_CHECK if check else VERDICT_OK
-    note = FINDING_NOTE if findings else (GAP_NOTE if (gap or undeclared) else "")
+    note = FINDING_NOTE if findings else (GAP_NOTE if (gap or unknown or undeclared) else "")
     return result(
         status,
         verdict,
@@ -563,10 +572,12 @@ def judge_absentee_login(ctx: dict[str, Any]) -> dict[str, Any]:
     for user, e in sorted(per_user.items()):
         mark = PII_UNSET if pii is None else (PII_YES if e["hosts"] & pii else PII_NO)
         rows.append([user, len(e["days"]), [d[5:] for d in sorted(e["days"])], ", ".join(sorted(e["hosts"])), mark])
-    gap = _gap(ctx)
+    gap, unknown = _coverage(ctx)
     parts = [f"로그인 계정 {len(per_user)}개"]
     if gap:
         parts.append(f"{gap_label(gap)}는 접속일이 빠졌을 수 있음")
+    if unknown:
+        parts.append(unknown)
     if pii is None:
         parts.append("개인정보처리시스템 표시: 미지정")
     if len(rows) > MAX_ROWS:

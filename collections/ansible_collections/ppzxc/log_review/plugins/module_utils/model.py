@@ -39,6 +39,8 @@ DEFAULT_SIGNOFF_ROLES = ("점검자", "정보보호관리자", "정보보호책�
 TITLE = "Log Review Report (로그·보안정책 검토 결과)"
 
 JUDGES: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = registry("JUDGES")
+# 다른 모듈이 판정한 항목에 표를 덧붙이는 모듈의 ``EXTENDS = {항목 key: 함수(ctx, 판정 결과) -> 판정 결과}``(장비 관리자 로그인 등).
+EXTENDS: dict[str, Callable[[dict[str, Any], dict[str, Any]], dict[str, Any]]] = registry("EXTENDS")
 
 
 def _status_label(status: str, reason: str) -> str:
@@ -58,6 +60,13 @@ def _evaluate(definition: ItemDef, part: int, ctx: dict[str, Any], errors: list[
         except Exception as exc:  # 한 항목의 판정 오류가 보고서 전체를 막지 않는다
             errors.append(f"{definition.key}: {type(exc).__name__}")
             res = result(FAILED, reason=f"판정 오류 {type(exc).__name__}")
+    extend = EXTENDS.get(definition.key)
+    if extend is not None:  # 판정 오류와 같게 다룬다: 그 항목만 조회 실패
+        try:
+            res = extend(ctx, res)
+        except Exception as exc:
+            errors.append(f"{definition.key}: {type(exc).__name__}")
+            res = result(FAILED, reason=f"판정 오류 {type(exc).__name__}")
     if res["status"] not in STATUS_LABELS:
         errors.append(f"{definition.key}: 알 수 없는 상태 {res['status']!r}")
         res = result(FAILED, reason="판정 오류(상태 값)")
@@ -73,6 +82,8 @@ def _evaluate(definition: ItemDef, part: int, ctx: dict[str, Any], errors: list[
         "final_verdict": "",
         "remarks": "",
         "action": "",
+        # 덧붙인 판정 몫(EXTENDS)의 소제목별 표. 없으면 빈 목록.
+        "sections": [],
     }
     item.update((k, v) for k, v in res.items() if k not in ("method", "criterion"))
     for key in ("method", "criterion"):  # 판정이 이번에 쓴 방법·기준(임곗값)을 주면 표 문구 대신 찍힌다

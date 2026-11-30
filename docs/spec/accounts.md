@@ -39,4 +39,5 @@
 | `ACC-010` | 5번은 사람 대조이고 계정별 접속일·호스트 표가 나온다. golden과 같은 상태다 | `tests/unit/test_accounts_time.py`, `tests/unit/test_accounts_golden.py` |
 | `ACC-011` | 등록 계정은 인벤토리 변수와 기준 목록 문서에서 읽는다 | `tests/integration/test_accounts.py` |
 | `ACC-012` | 휴일·호스트별 허용 계정은 인벤토리 변수나 기준 목록 문서(스키마 검사)에서 오고 휴일 실제 값은 저장소에 없다 | `tests/unit/test_openbao_settings.py`, `tests/integration/test_accounts.py` |
+| `ACC-014` | 수집 공백 호스트가 있거나 공백을 확인하지 못하면 1~4번은 이상 없음이 아니라 일부 자동·확인 필요다 | `tests/unit/test_accounts.py` |
 | `ACC-013` | OpenBao 모드에서는 Asset 문서·Credential의 계정 이름만 읽고, Credential을 읽지 못하면 실패한다 | `tests/unit/test_openbao_settings.py`, `tests/integration/test_accounts.py` |
