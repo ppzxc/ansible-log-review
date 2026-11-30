@@ -16,8 +16,8 @@ from typing import Any
 import pytest
 import yaml
 
-from tests.fake_openobserve import FakeOpenObserve
-from tests.openbao_fake import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
+from tests.fakes.fake_openbao import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
+from tests.fakes.fake_openobserve import FakeOpenObserve
 
 pytestmark = pytest.mark.slow
 

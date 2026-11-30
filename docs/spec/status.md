@@ -16,6 +16,6 @@
 | `STA-005` | 보존: 선언한 일수를 기준(1년, 개인정보처리시스템 2년)과 대조하는 일부 자동이고 선언이 없으면 점검 불가다 | `tests/unit/test_log_status.py` |
 | `STA-006` | 알림 이력은 `_search`로 읽을 수 없어 사람 대조다 | `tests/unit/test_log_status.py` |
 | `STA-007` | 첫 장 대시보드의 3부 상태와 확인 필요 목록은 3부 결과와 같다 | `tests/unit/test_log_status.py` |
-| `STA-008` | 3부 1~5번의 상태와 결과 표는 golden(원본 68f1421 출력)과 같다 | `tests/unit/test_part3_golden.py` |
+| `STA-008` | 3부 1~5번의 상태와 결과 표는 golden(원본 68f1421 출력)과 같다 | `tests/unit/test_log_status_golden.py` |
 | `STA-009` | 수집 공백 호스트가 있으면 1부 12번은 일부 자동이고 그 호스트를 요약에 적는다 | `tests/unit/test_multi_source.py` |
 | `STA-010` | 수집 대상은 인벤토리에서 오고 호스트를 더하면 다음 실행부터 공백 판정에 들어간다. 로그 관리 기준은 기본값이 있다 | `tests/integration/test_playbook.py` |

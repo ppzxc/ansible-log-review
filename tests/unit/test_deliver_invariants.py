@@ -58,7 +58,9 @@ def test_keys_and_passwords_come_only_from_environment_variables_and_never_from_
     text = "\n".join(p.read_text(encoding="utf-8") for p in DELIVER.glob("tasks/*.yml"))
     for name in ("LOG_REVIEW_S3_ACCESS_KEY", "LOG_REVIEW_S3_SECRET_KEY", "LOG_REVIEW_SMTP_PASSWORD"):
         assert f"lookup('ansible.builtin.env', '{name}')" in text, name
-    inventory = (DELIVER.parents[4].parent / "inventory/hosts.yml").read_text(encoding="utf-8").lower()
+    inventory = "\n".join(
+        p.read_text(encoding="utf-8") for p in (DELIVER.parents[4].parent / "inventory").rglob("*.yml")
+    ).lower()
     assert "secret" not in inventory and "password" not in inventory
 
 

@@ -16,7 +16,7 @@ from pathlib import Path
 
 import pytest
 
-from tests.fake_openobserve import FakeOpenObserve, ok_hits
+from tests.fakes.fake_openobserve import FakeOpenObserve, ok_hits
 
 pytestmark = pytest.mark.slow
 

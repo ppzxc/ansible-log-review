@@ -13,8 +13,8 @@ from typing import Any
 import pytest
 import yaml
 
-from tests.fake_openobserve import FakeOpenObserve, ok_hits
-from tests.openbao_fake import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
+from tests.fakes.fake_openbao import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
+from tests.fakes.fake_openobserve import FakeOpenObserve, ok_hits
 
 pytestmark = pytest.mark.slow
 

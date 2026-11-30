@@ -18,8 +18,8 @@ from typing import Any
 
 import pytest
 
-from tests.fake_openobserve import FakeOpenObserve
-from tests.fake_s3 import FakeS3
+from tests.fakes.fake_openobserve import FakeOpenObserve
+from tests.fakes.fake_s3 import FakeS3
 
 pytestmark = pytest.mark.slow
 
@@ -78,7 +78,7 @@ def _put_pdf(tmp_path: Path, data: bytes = PDF, name: str = f"{PREV_ID}.pdf") ->
 
 def _sign(tmp_path: Path, s3: FakeS3, sha: str, run_id: str = PREV_ID, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [_bin("ansible-playbook"), "sign.yml", "-e", f"log_review_signed_run_id={run_id}",
+        [_bin("ansible-playbook"), "playbooks/register_signed.yml", "-e", f"log_review_signed_run_id={run_id}",
          "-e", f"log_review_signed_sha256={sha}", *_blocks(tmp_path, s3), *args],
         cwd=ROOT, env=_env(tmp_path, None, S3_KEYS), capture_output=True, text=True, timeout=300, check=False,
     )  # fmt: skip

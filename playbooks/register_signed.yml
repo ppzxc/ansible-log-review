@@ -8,7 +8,7 @@
 # 수시(on_demand) 실행의 서명본은 거부한다. 호스트에는 접속하지 않는다. docs/spec/signed.md
 #
 #   sha256sum output/_signed_intake/lr-20261031T220005Z.pdf
-#   LOG_REVIEW_S3_ACCESS_KEY=... LOG_REVIEW_S3_SECRET_KEY=... uv run ansible-playbook sign.yml \
+#   LOG_REVIEW_S3_ACCESS_KEY=... LOG_REVIEW_S3_SECRET_KEY=... uv run ansible-playbook playbooks/register_signed.yml \
 #     -e log_review_signed_run_id=lr-20261031T220005Z -e log_review_signed_sha256=<위 값>
 # ==============================================================================
 

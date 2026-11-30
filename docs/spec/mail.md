@@ -35,7 +35,7 @@
 
 ## 재발송
 
-`resend.yml` 플레이북(`-e log_review_resend_run_id=lr-...`)이 보고서를 **다시 만들지 않고** 보관본의 `run.json`과 보고서를 읽는다
+`playbooks/resend_report.yml` 플레이북(`-e log_review_resend_run_id=lr-...`)이 보고서를 **다시 만들지 않고** 보관본의 `run.json`과 보고서를 읽는다
 (S3 설정이 있으면 버킷의 `<YYYY-MM>/<run_id>/`, 없으면 로컬 출력 루트의 `<run_id>/`). 보고서 SHA-256이 `run.json`의 기록과 같고 보고서를
 만든 실행일 때만 처음과 같은 메일을 보낸다. OpenObserve는 부르지 않고 보관본과 새 실행 디렉터리를 만들지 않는다.
 

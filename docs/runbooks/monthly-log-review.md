@@ -26,7 +26,7 @@
 순서는 아래와 같다. 앞 단계가 끝나기 전에 서명으로 넘어가지 않는다.
 
 1. **메일 수령**: 매달 1일 정기 실행이 끝나면 Log Review 메일이 온다(첨부는 Log Review Report 한 부). 메일 본문에 실행 ID와 Log Review Report의 SHA-256이 있다. **실행 ID를 비공개 노트에 적어 둔다.** 서명본 등록에 쓴다.
-   - 메일이 없거나 Log Review Report 첨부가 없으면 Semaphore 작업 이력에서 Log Review — Monthly 실행을 확인한다. 보고서를 만들지 못하면 첨부를 뺀 메일이 나가고 실행은 실패로 끝난다. 메일 발송만 실패했으면 `Log Review — Resend` 템플릿(`resend.yml`, `log_review_resend_run_id`)으로 보관본을 다시 보낸다([Semaphore 설정](../semaphore-setup.md)).
+   - 메일이 없거나 Log Review Report 첨부가 없으면 Semaphore 작업 이력에서 Log Review — Monthly 실행을 확인한다. 보고서를 만들지 못하면 첨부를 뺀 메일이 나가고 실행은 실패로 끝난다. 메일 발송만 실패했으면 `Log Review — Resend` 템플릿(`playbooks/resend_report.yml`, `log_review_resend_run_id`)으로 보관본을 다시 보낸다([Semaphore 설정](../semaphore-setup.md)).
    - 그 달 정기 실행이 실패해서 Monthly 템플릿을 수동으로 다시 돌린 경우, 그 실행이 정기 실행이고 새 실행 ID의 보고서가 만들어진다. 한 달에 보고서가 둘 이상 나왔으면 **결재할 한 부(실행 ID)를 정하고 비공개 노트에 적는다.** 서명본은 그 실행 ID로 등록한다.
    - 수시 실행(`Log Review — On-demand`, `log_review_run_kind=on_demand`)이 만든 보고서는 형식·내용 시험용이다. 수시 실행은 기준선(정기 실행 기록)이 아니라 **그 보고서의 서명본은 등록할 수 없다.** 결재는 정기 실행 보고서로 한다.
 2. **자동 초안 확인**: 보고서 머리의 점검 기간·항목 상태 집계를 보고, 1부 19개·2부 9개·3부 6개를 위에서부터 읽는다. '확인 필요' 항목은 결과 표의 행마다 원인을 확인하고, '점검 불가'·'조회 실패'·'일부 자동' 항목은 보완 절차 A의 방법으로 보완한다. 3부의 수집 공백(전월 로그가 없거나 끊긴 호스트·장비)과 전월 서명본 줄은 그대로 소견에 옮긴다. 보고서 파일의 SHA-256이 메일 본문 값과 같은지도 본다(다르면 그 파일로 결재하지 않는다).
@@ -169,7 +169,7 @@
 
 ## 서명본 등록
 
-결재가 끝난 Log Review Report의 서명 스캔본(PDF)을 그 보고서를 만든 **정기 실행의 보관 경로**에 올린다(Semaphore 템플릿 `Log Review — Register Signed`, 변수 `log_review_signed_run_id`·`log_review_signed_sha256`). 다음 달 정기 실행의 보고서가 '전월 서명본: 있음(일시·SHA-256)/없음'을 적는다. 세부는 [signed 스펙](../spec/signed.md), 실행은 루트 `sign.yml`, Semaphore 입력은 [semaphore-setup.md](../semaphore-setup.md)의 해당 템플릿 설명이다.
+결재가 끝난 Log Review Report의 서명 스캔본(PDF)을 그 보고서를 만든 **정기 실행의 보관 경로**에 올린다(Semaphore 템플릿 `Log Review — Register Signed`, 변수 `log_review_signed_run_id`·`log_review_signed_sha256`). 다음 달 정기 실행의 보고서가 '전월 서명본: 있음(일시·SHA-256)/없음'을 적는다. 세부는 [signed 스펙](../spec/signed.md), 실행은 `playbooks/register_signed.yml`, Semaphore 입력은 [semaphore-setup.md](../semaphore-setup.md)의 해당 템플릿 설명이다.
 
 **올리기 전에 반드시 확인한다. 보관소는 3년 잠금이고 보관 키에 삭제 권한이 없어 잘못 올리면 지울 수 없다**(관리자 우회 권한으로만 지울 수 있다). 같은 실행에 서명본을 다시 올리는 방법도 없다.
 

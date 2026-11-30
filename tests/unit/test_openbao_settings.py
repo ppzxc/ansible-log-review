@@ -13,7 +13,7 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings 
     load_settings,
 )
 
-from tests.openbao_fake import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
+from tests.fakes.fake_openbao import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
 
 ROOT = Path(__file__).resolve().parents[2]
 SCHEMA = json.loads((ROOT / "schemas/openbao/inventory/config/log_review.schema.json").read_text(encoding="utf-8"))

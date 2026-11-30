@@ -5,7 +5,7 @@ Semaphore에서 이 프로젝트를 돌리는 방법이다. 템플릿은 4종이
 
 ## 공통 설정
 
-- **저장소**: 이 저장소(`site.yml`, `resend.yml`, `sign.yml`은 저장소 루트). 러너에는 `uv sync --all-groups`와
+- **저장소**: 이 저장소(`site.yml`은 저장소 루트, 나머지는 `playbooks/`). 러너에는 `uv sync --all-groups`와
   `uv run ansible-galaxy collection install -r collections/requirements.yml -p collections`가 끝나 있어야 한다.
 - **인벤토리**: Semaphore 인벤토리는 **static**이라 동적 인벤토리 스크립트를 쓰지 않는다. 호스트·장비 그룹(`log_review_hosts`,
   `log_review_fortigate`, `log_review_switches`, `docs/spec/inventory.md`)과 설정 변수를 **인벤토리 변수**에 넣고, 비밀과 실행마다 바뀌는 값은
@@ -63,7 +63,7 @@ Semaphore에서 이 프로젝트를 돌리는 방법이다. 템플릿은 4종이
 | 항목 | 값 |
 |---|---|
 | 이름 | `Log Review — Resend` |
-| 플레이북 | `resend.yml` |
+| 플레이북 | `playbooks/resend_report.yml` |
 | Survey | `log_review_resend_run_id`(문자열, 필수, 형식 `lr-YYYYMMDDTHHMMSSZ`) |
 | 일정 | 없음(수동) |
 
@@ -75,7 +75,7 @@ Semaphore에서 이 프로젝트를 돌리는 방법이다. 템플릿은 4종이
 | 항목 | 값 |
 |---|---|
 | 이름 | `Log Review — Register Signed` |
-| 플레이북 | `sign.yml` |
+| 플레이북 | `playbooks/register_signed.yml` |
 | Survey | `log_review_signed_run_id`(문자열, 필수), `log_review_signed_sha256`(16진수 64자, 필수) |
 | 일정 | 없음(수동) |
 

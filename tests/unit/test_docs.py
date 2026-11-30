@@ -71,7 +71,13 @@ def test_the_supplement_names_the_streams_the_queries_and_how_to_cover_failed_or
 @pytest.mark.spec("DCS-001")
 def test_the_signed_copy_section_warns_that_a_wrong_upload_cannot_be_removed():
     signed = _section("서명본 등록")
-    for word in ("지울 수 없다", "log_review_signed_run_id", "log_review_signed_sha256", "sha256sum", "sign.yml"):
+    for word in (
+        "지울 수 없다",
+        "log_review_signed_run_id",
+        "log_review_signed_sha256",
+        "sha256sum",
+        "register_signed.yml",
+    ):
         assert word in signed, word
 
 
@@ -93,7 +99,13 @@ def test_the_watch_list_holds_the_four_unseen_log_kinds_and_the_volume_remeasure
 @pytest.mark.spec("DCS-001")
 def test_the_runbook_uses_this_repository_names_not_host_audit_ones():
     text = _text()
-    for name in ("log_review_resend_run_id", "lr-", "site.yml", "resend.yml", "sign.yml"):
+    for name in (
+        "log_review_resend_run_id",
+        "lr-",
+        "site.yml",
+        "playbooks/resend_report.yml",
+        "playbooks/register_signed.yml",
+    ):
         assert name in text, name
     for stale in ("host_audit_", "Host Audit — Monthly", "host_audit.md"):
         assert stale not in text, stale
@@ -113,8 +125,8 @@ def test_the_runbook_is_linked_from_the_docs_index():
 TEMPLATES = {
     "정기": ("site.yml", "log_review_run_kind", "scheduled", "0 11 1 * *"),
     "수시": ("site.yml", "log_review_run_kind", "on_demand", ""),
-    "재발송": ("resend.yml", "log_review_resend_run_id", "", ""),
-    "서명본 등록": ("sign.yml", "log_review_signed_run_id", "log_review_signed_sha256", ""),
+    "재발송": ("playbooks/resend_report.yml", "log_review_resend_run_id", "", ""),
+    "서명본 등록": ("playbooks/register_signed.yml", "log_review_signed_run_id", "log_review_signed_sha256", ""),
 }
 
 
@@ -144,7 +156,7 @@ def test_semaphore_says_inventory_is_static_and_settings_go_in_inventory_vars_an
 
 @pytest.mark.spec("DCS-003")
 def test_semaphore_template_playbooks_exist_and_the_signed_template_rejects_on_demand_note():
-    for playbook in ("site.yml", "resend.yml", "sign.yml"):
+    for playbook in ("site.yml", "playbooks/resend_report.yml", "playbooks/register_signed.yml"):
         assert (ROOT / playbook).is_file()
         yaml.safe_load((ROOT / playbook).read_text(encoding="utf-8"))
     assert "수시" in _section("템플릿: 서명본 등록", SEMAPHORE) or "on_demand" in _section(

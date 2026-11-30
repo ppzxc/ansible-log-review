@@ -2,7 +2,7 @@
 
 결재가 끝난 보고서의 서명 스캔본(PDF)을 정기 실행 ID와 SHA-256으로 등록하고, 다음 달 보고서가 전월 서명본 등록 여부를
 3부 6번과 첫 장 한 줄에 적는다. 롤: `ppzxc.log_review.signed`. 엔진: `module_utils/signed.py`(표준 라이브러리만).
-등록 플레이북은 `sign.yml`, 전월 확인은 `site.yml`의 보고서 앞 단계다. 둘 다 `log_review_s3` 블록(잠금 버킷)이 있어야 한다.
+등록 플레이북은 `playbooks/register_signed.yml`, 전월 확인은 `site.yml`의 보고서 앞 단계다. 둘 다 `log_review_s3` 블록(잠금 버킷)이 있어야 한다.
 
 ## 보관 위치
 

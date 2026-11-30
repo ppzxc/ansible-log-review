@@ -1,0 +1,5 @@
+---
+# 첫 장이 아니라 1부 6·7·12번이 읽는 기준 목록(가명). 운영 값은 운영 인벤토리나 OpenBao 문서에 둔다.
+log_review_reference:
+  normal_sources:
+    - {address: 203.0.113.10, name: office}

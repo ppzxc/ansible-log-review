@@ -5,7 +5,7 @@
 # 메일만 실패했을 때 쓴다. 실행 ID로 보관본(S3 설정이 있으면 버킷, 없으면 로컬 출력 루트)을 읽고, 보고서 SHA-256이
 # 실행 요약의 기록과 같을 때만 보낸다. OpenObserve는 부르지 않는다.
 #
-#   LOG_REVIEW_SMTP_PASSWORD=... uv run ansible-playbook resend.yml -e log_review_resend_run_id=lr-20261031T220005Z
+#   LOG_REVIEW_SMTP_PASSWORD=... uv run ansible-playbook playbooks/resend_report.yml -e log_review_resend_run_id=lr-20261031T220005Z
 # ==============================================================================
 
 - name: Read the settings from OpenBao (only when log_review_openbao is set)

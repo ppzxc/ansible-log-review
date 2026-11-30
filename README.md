@@ -18,15 +18,15 @@ uv run ansible-playbook site.yml -e log_review_run_kind=scheduled     # 정기 �
 
 전달(`log_review_s3`·`log_review_mail` 블록이 있을 때만): S3 보관(`<YYYY-MM>/<run_id>/`), 정기 실행 포인터, 별도 메일, 보존 일수 정리.
 키·비밀번호는 환경 변수(`LOG_REVIEW_S3_ACCESS_KEY`·`LOG_REVIEW_S3_SECRET_KEY`·`LOG_REVIEW_SMTP_PASSWORD`)로만 받는다. 메일만 실패했으면
-`uv run ansible-playbook resend.yml -e log_review_resend_run_id=lr-...`로 다시 보낸다(`docs/spec/deliver.md`, `storage.md`, `mail.md`, `retention.md`).
+`uv run ansible-playbook playbooks/resend_report.yml -e log_review_resend_run_id=lr-...`로 다시 보낸다(`docs/spec/deliver.md`, `storage.md`, `mail.md`, `retention.md`).
 
 ## 구조
 
 ```
 site.yml                      prepare → search → signed(전월 서명본 확인) → report → deliver (모두 러너 localhost)
-sign.yml                      서명본 등록(접수 폴더 PDF + 실행 ID·SHA-256, docs/spec/signed.md)
-resend.yml                    보관본으로 같은 메일을 다시 보낸다(보고서를 다시 만들지 않음)
-inventory/hosts.yml           예시 인벤토리(가명). 그룹 이름은 docs/spec/inventory.md
+playbooks/register_signed.yml    서명본 등록(접수 폴더 PDF + 실행 ID·SHA-256, docs/spec/signed.md)
+playbooks/resend_report.yml      보관본으로 같은 메일을 다시 보낸다(보고서를 다시 만들지 않음)
+inventory/                    예시 인벤토리(가명): hosts.yml(그룹) + group_vars/(변수). 그룹 이름은 docs/spec/inventory.md
 collections/ansible_collections/ppzxc/log_review/
   plugins/module_utils/       순수 Python 엔진(기간·쿼리·정규화·판정·모델)
   plugins/filter/             엔진의 얇은 어댑터

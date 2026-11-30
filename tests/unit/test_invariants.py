@@ -82,5 +82,7 @@ def test_credentials_come_only_from_environment_variables():
         for name in ("log_review_openobserve_username", "log_review_openobserve_password"):
             if name in defaults:
                 assert "ansible.builtin.env" in defaults[name], name
-    example = (COLLECTION.parents[3] / "inventory/hosts.yml").read_text(encoding="utf-8").lower()
+    example = "\n".join(
+        p.read_text(encoding="utf-8") for p in (COLLECTION.parents[3] / "inventory").rglob("*.yml")
+    ).lower()
     assert "password" not in example

@@ -19,9 +19,9 @@ from typing import Any
 
 import pytest
 
-from tests.fake_openobserve import FakeOpenObserve
-from tests.fake_s3 import FakeS3
-from tests.integration.fake_smtp import FakeSmtp, fake_smtp
+from tests.fakes.fake_openobserve import FakeOpenObserve
+from tests.fakes.fake_s3 import FakeS3
+from tests.fakes.fake_smtp import FakeSmtp, fake_smtp
 
 pytestmark = pytest.mark.slow
 
@@ -81,7 +81,7 @@ def _resend(
     tmp_path: Path, run_id: str, *args: str, extra_env: dict[str, str] | None = None
 ) -> subprocess.CompletedProcess[str]:
     return subprocess.run(
-        [_bin("ansible-playbook"), "resend.yml", "-e", f"log_review_resend_run_id={run_id}", *args],
+        [_bin("ansible-playbook"), "playbooks/resend_report.yml", "-e", f"log_review_resend_run_id={run_id}", *args],
         cwd=ROOT, env=_env(tmp_path, None, extra_env), capture_output=True, text=True, timeout=300, check=False,
     )  # fmt: skip
 

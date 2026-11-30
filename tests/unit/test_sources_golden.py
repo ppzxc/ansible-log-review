@@ -1,8 +1,8 @@
-"""1부 6·7번을 golden(원본 68f1421 출력)과 맞춘다. 입력 풀이는 test_part3_golden과 같다."""
+"""1부 6·7번을 golden(원본 68f1421 출력)과 맞춘다. 입력 풀이는 test_log_status_golden과 같다."""
 
 import pytest
 
-from tests.unit.test_part3_golden import FIELDS, SCENARIOS, _load, _model
+from tests.unit.test_log_status_golden import FIELDS, SCENARIOS, _load, _model
 
 RELOGIN = "part1.relogin_from_managed_host"
 UNAUTHORIZED = "part1.unauthorized_source"
