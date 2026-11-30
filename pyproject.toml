@@ -68,7 +68,7 @@ ignore = [
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["PLC0415"]
 # Ansible 모듈·필터는 DOCUMENTATION·EXAMPLES 문자열을 import보다 먼저 둔다(ansible-doc 규칙).
-"collections/ansible_collections/ppzxc/log_review/plugins/filter/**" = ["E402"]
+"collections/ansible_collections/ppzxc/log_review/plugins/{filter,lookup}/**" = ["E402"]
 
 [tool.mypy]
 python_version = "3.12"

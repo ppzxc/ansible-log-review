@@ -47,7 +47,10 @@ def test_the_only_task_that_talks_to_openobserve_is_a_post_to_search():
 @pytest.mark.spec("SRC-002")
 def test_no_task_or_plugin_calls_openobserve_by_any_other_path():
     for path in COLLECTION.rglob("*"):
+        # OpenBao 읽기 지점(openbao*.py)은 OpenObserve가 아니라 OpenBao만 부른다(docs/spec/openbao.md).
         if path.is_file() and path.suffix in (".py", ".yml", ".j2") and "plugins" in path.parts:
+            if path.name.startswith("openbao"):
+                continue
             body = path.read_text(encoding="utf-8").lower()
             assert "requests." not in body and "urllib.request" not in body and "http.client" not in body, path.name
 

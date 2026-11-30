@@ -1,0 +1,101 @@
+"""OpenBao 설정 문서 검사와 읽기(가짜 OpenBao). 오류 사유에는 문서 경로·키 이름만 있고 값은 없다."""
+
+import json
+from pathlib import Path
+from typing import Any
+
+import jsonschema
+import pytest
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import OpenBaoError, Reader
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import (
+    config_problems,
+    load_settings,
+)
+
+from tests.openbao_fake import ROLE_ID, SECRET_ID, FakeOpenBao, default_store
+
+ROOT = Path(__file__).resolve().parents[2]
+SCHEMA = json.loads((ROOT / "schemas/openbao/inventory/config/log_review.schema.json").read_text(encoding="utf-8"))
+ENV = {"VAULT_ROLE_ID": ROLE_ID, "VAULT_SECRET_ID": SECRET_ID}
+GOOD: dict[str, Any] = default_store()["inventory/config/log_review"]
+OK = {"normal_sources": [{"address": "203.0.113.10"}]}
+BAD_DOCS = [
+    {},  # normal_sources 필수
+    {"normal_sources": []},
+    {"normal_sources": [{"address": "not-an-ip!"}]},
+    {"normal_sources": [{"address": "203.0.113.10", "extra": 1}]},
+    {**OK, "unknown_key": 1},
+    {**OK, "personal_info_systems": ["a", "a"]},
+    {**OK, "device_admin_accounts": [{"device": "x1", "accounts": []}]},
+    {**OK, "device_admin_accounts": [{"device": "ns1", "accounts": ["a", "a"]}]},
+    {**OK, "internal_addresses": [{"address": "192.0.2.1"}]},
+    "not a map",
+]
+
+
+@pytest.mark.spec("BAO-005")
+@pytest.mark.parametrize("doc", [GOOD, {"normal_sources": [{"address": "2001:db8::1/64"}]}, *BAD_DOCS])
+def test_the_config_check_agrees_with_the_schema(doc):
+    valid = jsonschema.Draft202012Validator(SCHEMA).is_valid(doc)
+    assert (config_problems(doc) == []) is valid
+
+
+@pytest.mark.spec("BAO-005")
+def test_config_problems_name_the_key_but_never_the_value():
+    problems = config_problems({"normal_sources": [{"address": "secret-value-9"}]})
+    assert problems and all("secret-value-9" not in p for p in problems)
+    assert any("normal_sources" in p for p in problems)
+
+
+@pytest.mark.spec("BAO-004")
+def test_the_settings_come_from_the_documents():
+    with FakeOpenBao(approle=True) as bao:
+        s = load_settings(Reader({"addr": bao.url}, env=ENV))
+    assert s["openobserve"] == {"url": "https://o2.example.com", "org": "acme", "username": "reader", "password": "pw"}
+    assert s["reference"] == GOOD and s["mail_recipients"] == ["ops@example.com"]
+    assert {r.doc for r in bao.requests if r.doc} == set(default_store())
+
+
+@pytest.mark.spec("BAO-005")
+@pytest.mark.parametrize(
+    "doc", ["inventory/config/log_review", "inventory/services/openobserve", "secrets/services/openobserve/readonly"]
+)
+def test_an_unreadable_or_invalid_document_fails_with_its_path(doc):
+    invalid = default_store()
+    invalid[doc] = {"junk": "secret-value-9"}
+    missing = default_store()
+    del missing[doc]
+    for broken in (invalid, missing):
+        with FakeOpenBao(broken, approle=True) as bao, pytest.raises(OpenBaoError) as err:
+            load_settings(Reader({"addr": bao.url}, env=ENV))
+        assert doc in str(err.value) and "secret-value-9" not in str(err.value)
+
+
+@pytest.mark.spec("BAO-005")
+def test_a_missing_mail_document_means_no_recipients_not_a_failure():
+    store = default_store()
+    del store["inventory/config/host_audit"]
+    with FakeOpenBao(store, approle=True) as bao:
+        assert load_settings(Reader({"addr": bao.url}, env=ENV))["mail_recipients"] == []
+
+
+@pytest.mark.spec("BAO-005")
+def test_a_denied_read_fails_instead_of_returning_empty():
+    with FakeOpenBao(approle=True, deny={"inventory/config/log_review"}) as bao, pytest.raises(OpenBaoError) as err:
+        load_settings(Reader({"addr": bao.url}, env=ENV))
+    assert "inventory/config/log_review" in str(err.value) and "403" in str(err.value)
+
+
+@pytest.mark.spec("BAO-006")
+@pytest.mark.parametrize("key", ["role_id", "secret_id", "token", "VAULT_ROLE_ID"])
+def test_approle_values_in_the_inventory_block_are_rejected_without_the_value(key):
+    with pytest.raises(OpenBaoError) as err:
+        Reader({"addr": "http://127.0.0.1:1", key: "leaky-value-7"}, env=ENV)
+    assert key in str(err.value) and "leaky-value-7" not in str(err.value)
+
+
+@pytest.mark.spec("BAO-006")
+def test_login_needs_the_environment_variables_and_sends_nothing_without_them():
+    with FakeOpenBao(approle=True) as bao, pytest.raises(OpenBaoError) as err:
+        load_settings(Reader({"addr": bao.url}, env={}))
+    assert "VAULT_ROLE_ID" in str(err.value) and bao.requests == []

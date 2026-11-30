@@ -1,0 +1,5 @@
+# 문서 경로 -> 스키마 파일. Log Review가 읽는 문서만 둔다(원본 infra-automation 스키마를 옮겼다).
+"inventory/services/openobserve": inventory/service_openobserve.schema.json
+"inventory/config/host_audit": inventory/config/host_audit.schema.json
+"inventory/config/log_review": inventory/config/log_review.schema.json
+"secrets/services/openobserve/readonly": secrets/services/basic_auth.schema.json

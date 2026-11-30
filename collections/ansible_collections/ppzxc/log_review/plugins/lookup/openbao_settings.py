@@ -1,0 +1,38 @@
+"""OpenBao 설정 읽기 lookup: 규칙은 plugins/module_utils/openbao_settings.py에 있다(이 파일은 얇은 어댑터)."""
+
+from __future__ import annotations
+
+DOCUMENTATION = r"""
+name: openbao_settings
+author: ppzxc
+short_description: Read the Log Review settings from OpenBao (read-only)
+description:
+  - Returns a map with C(openobserve) (url, org, ca_file, username, password), C(reference) (the C(inventory/config/log_review)
+    document, schema-checked) and C(mail_recipients).
+  - The result holds credentials, so the calling task must be C(no_log). AppRole values come only from the environment
+    variables C(VAULT_ROLE_ID) and C(VAULT_SECRET_ID). See docs/spec/openbao.md.
+options:
+  config:
+    description: The C(log_review_openbao) inventory block (no secrets).
+    type: dict
+    required: true
+"""
+
+from typing import Any
+
+from ansible.errors import AnsibleLookupError
+from ansible.plugins.lookup import LookupBase
+from ansible.utils.display import Display
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import OpenBaoError, Reader
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import load_settings
+
+display = Display()
+
+
+class LookupModule(LookupBase):  # type: ignore[misc]
+    def run(self, terms: list[Any], variables: dict[str, Any] | None = None, **kwargs: Any) -> list[Any]:
+        try:
+            return [load_settings(Reader(kwargs.get("config")))]
+        except OpenBaoError as exc:
+            display.error(str(exc))  # 사유(문서 경로·키 이름)는 no_log와 무관하게 보인다. 값은 없다.
+            raise AnsibleLookupError(str(exc)) from None
