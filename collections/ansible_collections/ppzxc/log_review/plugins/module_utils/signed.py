@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+import xml.etree.ElementTree as ET
 from collections.abc import Iterable, Mapping
 from typing import Any
 
@@ -83,6 +84,44 @@ def previous_pick(pointers: Iterable[Mapping[str, Any]], run: Mapping[str, Any])
         if best is None or cand[:2] > best[:2]:
             best = cand
     return best[2] if best else None
+
+
+def pointer_keys(listing: Mapping[str, Any]) -> dict[str, Any]:
+    """``pointer/`` ListObjectsV2 응답 → ``{state: ok|failed, reason, keys}``. 첫 쪽이 잘렸으면 믿지 않는다(shortcut: 1000개 한도)."""
+    status = listing.get("status", -1)
+    if status != 200:
+        why = "연결 불가·시간 초과" if status == -1 else f"HTTP {status}"
+        return {"state": "failed", "reason": f"pointer/ 목록 조회 실패({why})", "keys": []}
+    try:
+        root = ET.fromstring(listing.get("content") or "")
+    except ET.ParseError:
+        return {"state": "failed", "reason": "pointer/ 목록 형식 오류", "keys": []}
+    names = [(el.tag.rsplit("}", 1)[-1], (el.text or "").strip()) for el in root.iter()]
+    if (
+        "IsTruncated",
+        "true",
+    ) in names:  # shortcut: 포인터 1000개(월 1개면 80년) 넘는 쪽 넘김은 안 한다, 그때 목록을 페이지로 읽는다
+        return {"state": "failed", "reason": "pointer/ 목록이 너무 많음(첫 쪽을 넘김)", "keys": []}
+    keys = [t for n, t in names if n == "Key" and t.startswith(s3.POINTER_PREFIX) and t.endswith(".json")]
+    return {"state": "ok", "reason": "", "keys": sorted(keys)}
+
+
+def pointer_history(responses: Iterable[Mapping[str, Any]]) -> dict[str, Any]:
+    """포인터 GET 결과들(``item``=키) → ``{state, reason, pointers}``. 깨진 포인터·사라진 포인터(404)는 건너뛴다.
+
+    읽지 못한 포인터(그 밖의 상태)가 있으면 실패다 — 그 포인터가 직전 실행일 수 있어 더 오래된 실행을 고르면 안 된다.
+    """
+    pointers: list[dict[str, Any]] = []
+    for res in responses:
+        status = res.get("status", -1)
+        if status == 404:
+            continue
+        if status != 200:
+            return {"state": "failed", "reason": _status_text(str(res.get("item")), status), "pointers": []}
+        doc = _json(res)
+        if doc and doc.get("run_id") and doc.get("prefix"):
+            pointers.append(doc)
+    return {"state": "ok", "reason": "", "pointers": pointers}
 
 
 def _valid_record(doc: Mapping[str, Any] | None, run_id: str) -> bool:

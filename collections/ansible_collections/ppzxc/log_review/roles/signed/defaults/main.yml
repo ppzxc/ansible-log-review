@@ -1,0 +1,8 @@
+---
+# 서명본 접수 폴더: 운영자가 <실행 ID>.pdf를 두는 러너 폴더. 이름이 lr-로 시작하지 않아 보존 정리가 건드리지 않는다. docs/spec/signed.md
+log_review_signed_intake_dir: "{{ log_review_output_root }}/_signed_intake"
+# 서명본 PDF 크기 상한(바이트)
+log_review_signed_max_bytes: 20971520
+# log_review_s3 블록은 기본값이 없다(deliver 롤과 같다). log_review_legacy_signed(선택)도 기본값이 없다.
+log_review_output_root: "{{ lookup('ansible.builtin.env', 'LOG_REVIEW_OUTPUT_ROOT') | default(playbook_dir ~ '/output', true) }}"
+log_review_timezone: Asia/Seoul

@@ -154,6 +154,57 @@ def test_the_lookup_reads_the_record_of_the_pointer_run():
     assert keys["pdf_key"] == f"{PREV_PREFIX}signed/log-review-{PREV_ID}-signed.pdf"
 
 
+# ------------------------------------------------------------------ 포인터 목록 → 직전 정기 실행 고르기 입력
+
+
+def _listing(keys, truncated=False, status=200):
+    items = "".join(f"<Contents><Key>{k}</Key></Contents>" for k in keys)
+    flag = "true" if truncated else "false"
+    body = f'<ListBucketResult xmlns="http://s3.amazonaws.com/doc/2006-03-01/"><IsTruncated>{flag}</IsTruncated>{items}</ListBucketResult>'
+    return {"status": status, "content": body}
+
+
+def _got(pointer, key=None):
+    return {"status": 200, "content": json.dumps(pointer), "item": key or f"pointer/{pointer['run_id']}.json"}
+
+
+@pytest.mark.spec("SGN-008")
+def test_the_pointer_listing_names_the_pointers_to_read():
+    got = signed.pointer_keys(_listing([f"pointer/{PREV_ID}.json", "pointer/", "pointer/notes.txt"]))
+    assert got == {"state": "ok", "reason": "", "keys": [f"pointer/{PREV_ID}.json"]}
+
+
+@pytest.mark.spec("SGN-008")
+@pytest.mark.parametrize(
+    ("listing", "needle"),
+    [
+        (_listing([], status=403), "pointer/ 목록 조회 실패(HTTP 403)"),
+        (_listing([], status=-1), "연결 불가"),
+        (_listing(["pointer/a.json"], truncated=True), "너무 많음"),
+        ({"status": 200, "content": "<not xml"}, "형식 오류"),
+    ],
+)
+def test_a_listing_that_cannot_be_trusted_is_a_failure(listing, needle):
+    got = signed.pointer_keys(listing)
+    assert got["state"] == "failed" and needle in got["reason"] and got["keys"] == []
+
+
+@pytest.mark.spec("SGN-008")
+def test_the_history_keeps_readable_pointers_and_skips_damaged_ones():
+    ok = _got(POINTERS[1])
+    damaged = {"status": 200, "content": "{no", "item": "pointer/x.json"}
+    missing = {"status": 404, "content": "", "item": "pointer/y.json"}
+    hist = signed.pointer_history([ok, damaged, missing])
+    assert hist == {"state": "ok", "reason": "", "pointers": [POINTERS[1]]}
+    assert signed.previous_pick(hist["pointers"], RUN) == POINTERS[1]
+
+
+@pytest.mark.spec("SGN-008")
+def test_a_pointer_that_cannot_be_read_fails_the_history_instead_of_picking_an_older_run():
+    hist = signed.pointer_history([_got(POINTERS[0]), {"status": 503, "content": "", "item": "pointer/z.json"}])
+    assert hist["state"] == "failed" and "pointer/z.json HTTP 503" in hist["reason"]
+
+
 # ------------------------------------------------------------------ 등록: 입력·파일·보관소 검증 (잘못 올리면 지울 수 없다)
 
 INTAKE = "/srv/log-review/_signed_intake"

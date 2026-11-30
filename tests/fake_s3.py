@@ -2,6 +2,7 @@
 
 - PUT: ``x-amz-content-sha256``과 본문 SHA-256이 같을 때만 200(아니면 400). ``put_errors[key]``면 그 상태 코드.
 - GET 객체: 있으면 200, 없으면 404. ``errors[key]``면 그 상태 코드.
+- HEAD 객체: 있으면 200과 ETag(본문 MD5)·Content-Length, 없으면 404.
 - GET 버킷(``?list-type=2``): ListObjectsV2 XML. ``prefix``, ``max-keys``, ``continuation-token``을 따른다.
 - 서명이 없는 요청(Authorization 없음)은 403.
 테스트는 ``requests``(메서드, 키)와 ``objects``(키 → 바이트), ``headers``(키 → 마지막 요청 헤더)를 본다.
@@ -63,6 +64,17 @@ class FakeS3:
                     return
                 body = s3.objects.get(key)
                 self._send(200 if body is not None else 404, body or b"")
+
+            def do_HEAD(self) -> None:
+                key, _ = self._split()
+                if not self._signed(key, "HEAD"):
+                    return
+                body = s3.objects.get(key)
+                self.send_response(200 if body is not None else 404)
+                self.send_header("Content-Length", str(len(body or b"")))
+                if body is not None:
+                    self.send_header("ETag", f'"{hashlib.md5(body).hexdigest()}"')
+                self.end_headers()
 
             def do_PUT(self) -> None:
                 key, _ = self._split()

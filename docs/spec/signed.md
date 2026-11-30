@@ -51,3 +51,26 @@
 | `SGN-005` | 보관소: 정기 실행 포인터 없음·수시·보고서 없음·이미 등록됨은 거부한다 | `tests/unit/test_signed.py` |
 | `SGN-006` | 등록 기록은 검증한 해시·크기·일시를 담고 다음 달 확인이 그대로 읽는다 | `tests/unit/test_signed.py` |
 | `SGN-007` | 같은 바이트가 확실히 이미 있을 때만 PDF 업로드를 건너뛴다 | `tests/unit/test_signed.py` |
+| `SGN-008` | 포인터 목록에서 직전 정기 실행을 고른다: 목록·포인터를 믿을 수 없으면 더 오래된 실행으로 대신하지 않고 조회 실패다 | `tests/unit/test_signed.py` |
+| `SGN-009` | `Validate the signed copy request (run ID and SHA-256 only)` | `tests/integration/test_signed.py` |
+| `SGN-010` | `Inspect the signed copy in the intake folder` | `tests/integration/test_signed.py` |
+| `SGN-011` | `Read the first bytes of the signed copy (head, read-only)` | `tests/integration/test_signed.py` |
+| `SGN-012` | `Assert the signed copy is the PDF the operator named` | `tests/integration/test_signed.py` |
+| `SGN-013` | `Resolve the S3 target and assert it is available for the signed copy` | `tests/integration/test_signed.py` |
+| `SGN-014` | `Get the scheduled run pointer of the signed report` | `tests/integration/test_signed.py` |
+| `SGN-015` | `Get the archived run summary of the signed report` | `tests/integration/test_signed.py` |
+| `SGN-016` | `Get the signed copy record of the run (must not exist yet)` | `tests/integration/test_signed.py` |
+| `SGN-017` | `Assert the run takes this signed copy` | `tests/integration/test_signed.py` |
+| `SGN-018` | `Compute the MD5 of the signed copy to compare with the stored ETag` | `tests/integration/test_signed.py` |
+| `SGN-019` | `Head the signed copy key (read-only, a copy of the same bytes may already be kept)` | `tests/integration/test_signed.py` |
+| `SGN-020` | `Upload the signed copy to the run's signed/ (lock bucket)` | `tests/integration/test_signed.py` |
+| `SGN-021` | `Write the signed copy record on the runner` | `tests/integration/test_signed.py` |
+| `SGN-022` | `Upload the signed copy record (registration complete)` | `tests/integration/test_signed.py` |
+| `SGN-023` | `Remove the registered signed copy from the intake folder` | `tests/integration/test_signed.py` |
+| `SGN-024` | `Assert the signed copy and its record were kept` | `tests/integration/test_signed.py` |
+| `SGN-025` | `Resolve the S3 target of the archive` | `tests/integration/test_signed.py` |
+| `SGN-026` | `List the scheduled run pointers` | `tests/integration/test_signed.py` |
+| `SGN-027` | `Get every pointer` | `tests/integration/test_signed.py` |
+| `SGN-028` | `Pick the previous scheduled run (or the legacy one on the first scheduled run)` | `tests/integration/test_signed.py` |
+| `SGN-029` | `Get the signed copy record of that run` | `tests/integration/test_signed.py` |
+| `SGN-030` | `Decide the previous signed copy state of this report` | `tests/integration/test_signed.py` |
