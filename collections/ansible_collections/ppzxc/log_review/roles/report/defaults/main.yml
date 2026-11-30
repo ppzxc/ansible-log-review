@@ -10,6 +10,14 @@ log_review_reference: null
 log_review_asset_addresses: {}
 log_review_multi_source_window_seconds: 120
 log_review_multi_source_min_sources: 2
+# 1부 1~5번 판정 기준. 업무시간은 평일 start시~end시(정시, 끝 미포함) KST다.
+log_review_business_hours: {start: 8, end: 20}
+# 2번: 같은 계정·같은 호스트에서 window분 안에 threshold회 이상 실패.
+log_review_failure_threshold: 5
+log_review_failure_window_minutes: 10
+# 연도별 휴일 {"2026": ["2026-01-01", ...]}. 실제 값은 저장소에 두지 않는다: 운영 인벤토리 변수나 OpenBao 기준 목록 문서의 holidays에 둔다.
+# 점검하는 달의 연도가 없으면 보고서가 '공휴일 목록 없음'이라 적고(3·4번 일부 자동) 주말·야간만 판정한다. 빈 목록 []은 '공휴일 없음'이다.
+log_review_holidays: {}
 # 1부 13번(같은 계정의 짧은 시간 sudo 집중) 기준. docs/spec/devices.md
 log_review_command_burst:
   threshold: 30

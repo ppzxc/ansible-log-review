@@ -60,7 +60,7 @@ def test_parts_two_and_three_are_in_the_model_as_skeletons():
 @pytest.mark.spec("RPT-010")
 def test_an_item_without_a_judge_is_unavailable_not_implemented_never_ok():
     m = _model()
-    for key in ("part1.unauthorized_account", "part3.previous_signed_copy"):
+    for key in ("part3.previous_signed_copy",):
         item = _item(m, key)
         assert item["status"] == "unavailable"
         assert item["status_label"] == "점검 불가(미구현)"
@@ -178,7 +178,7 @@ def test_a_failed_query_fails_only_its_item_and_the_other_items_keep_their_statu
         settings={"sources": {"reference": reference}},
     )
     assert _item(m, "part1.multi_source_login")["status_label"] == "조회 실패(HTTP 503)"
-    assert _item(m, "part1.unauthorized_account")["status_label"] == "점검 불가(미구현)"
+    assert _item(m, "part3.previous_signed_copy")["status_label"] == "점검 불가(미구현)"
     assert len(m["part1"]) == 19 and len(m["part3"]) == 6
 
 

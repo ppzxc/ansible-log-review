@@ -114,6 +114,33 @@
         ],
         "additionalProperties": false
       }
+    },
+    "holidays": {
+      "type": "object",
+      "description": "연도별 휴일(1부 3·4번 업무시간 판정). 점검하는 달의 연도가 없으면 보고서가 '공휴일 목록 없음'이라 적는다. 빈 목록은 '공휴일 없음'이다. 인벤토리 변수 log_review_holidays보다 우선한다.",
+      "patternProperties": {
+        "^[0-9]{4}(?!\\n)$": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "pattern": "^[0-9]{4}-[0-9]{2}-[0-9]{2}(?!\\n)$"
+          },
+          "uniqueItems": true
+        }
+      },
+      "additionalProperties": false
+    },
+    "host_accounts": {
+      "type": "object",
+      "description": "호스트별 허용 계정 이름(1부 1번). 에이전트만 설치된 호스트처럼 인벤토리 accounts가 없는 호스트용이다. 이름만 두고 비밀은 두지 않는다. 없는 호스트는 '등록 계정 미선언'이다.",
+      "additionalProperties": {
+        "type": "array",
+        "items": {
+          "type": "string",
+          "minLength": 1
+        },
+        "uniqueItems": true
+      }
     }
   },
   "required": [

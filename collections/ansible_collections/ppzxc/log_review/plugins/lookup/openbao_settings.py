@@ -17,7 +17,9 @@ options:
     type: dict
     required: true
   hosts:
-    description: Target host names whose C(inventory/assets/<name>/endpoints) documents are read for addresses.
+    description:
+      - Target host names. Their C(inventory/assets/<name>/endpoints) documents are read for addresses (C(asset_addresses)).
+      - Their registered account names are read too (C(account_names), names only, no secrets). A host without an asset declaration is left out of C(account_names).
     type: list
     elements: str
     default: []
@@ -29,7 +31,7 @@ from ansible.errors import AnsibleLookupError
 from ansible.plugins.lookup import LookupBase
 from ansible.utils.display import Display
 from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import OpenBaoError, Reader
-from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import load_settings
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import load_account_names, load_settings
 
 display = Display()
 
@@ -37,7 +39,11 @@ display = Display()
 class LookupModule(LookupBase):  # type: ignore[misc]
     def run(self, terms: list[Any], variables: dict[str, Any] | None = None, **kwargs: Any) -> list[Any]:
         try:
-            return [load_settings(Reader(kwargs.get("config")), list(kwargs.get("hosts") or []))]
+            reader = Reader(kwargs.get("config"))
+            hosts = [str(h) for h in kwargs.get("hosts") or []]
+            settings = load_settings(reader, hosts)
+            settings["account_names"] = load_account_names(reader, hosts)
+            return [settings]
         except OpenBaoError as exc:
             display.error(str(exc))  # 사유(문서 경로·키 이름)는 no_log와 무관하게 보인다. 값은 없다.
             raise AnsibleLookupError(str(exc)) from None

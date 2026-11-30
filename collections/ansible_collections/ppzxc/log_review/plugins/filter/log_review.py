@@ -14,6 +14,7 @@ DOCUMENTATION = """
 from typing import Any
 
 from ansible.errors import AnsibleFilterError
+from ansible_collections.ppzxc.log_review.plugins.module_utils.accounts import account_hosts
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period, run_id
 from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import build_queries
@@ -41,4 +42,5 @@ class FilterModule:
             "log_review_results": _wrap(normalize_results),
             "log_review_managed_addresses": _wrap(managed_addresses),
             "log_review_model": _wrap(build_model),
+            "log_review_account_hosts": _wrap(account_hosts),
         }

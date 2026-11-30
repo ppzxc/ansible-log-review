@@ -110,7 +110,9 @@ def test_openbao_endpoint_addresses_of_the_inventory_hosts_name_the_originating_
     assert done.returncode == 0, done.stdout + done.stderr
     # 문서의 내부 주소 대응(192.0.2.0/24 -> host-b)보다 Endpoint에서 읽은 주소가 먼저다.
     assert {r.doc for r in bao.requests if r.doc and "/assets/" in r.doc} == {
+        "inventory/assets/host-a",  # 1부 1번 계정 이름(#5)
         "inventory/assets/host-a/endpoints",
+        "inventory/assets/host-b",
         "inventory/assets/host-b/endpoints",
     }
     row = _item(tmp_path, 6)

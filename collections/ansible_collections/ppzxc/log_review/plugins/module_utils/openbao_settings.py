@@ -19,6 +19,8 @@ MAIL_DOC = "inventory/config/host_audit"
 ADDRESS = re.compile(r"^[0-9A-Fa-f:.]+(/[0-9]{1,3})?\Z")
 ASSET_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 DEVICE = re.compile(r"^ns[0-9]+\Z")
+YEAR = re.compile(r"^[0-9]{4}\Z")
+DAY = re.compile(r"^[0-9]{4}-[0-9]{2}-[0-9]{2}\Z")
 # 스키마 schemas/openbao/inventory/config/log_review.schema.json과 같다(tests가 jsonschema와 맞춰 본다).
 ADDRESS_LISTS = {  # 키 -> (주소 항목의 다른 키, 필수 여부)
     "normal_sources": ("name", None),
@@ -52,14 +54,36 @@ def _address_list(key: str, items: Any) -> list[str]:
     return out
 
 
+def _holiday_problems(holidays: Any) -> list[str]:
+    if not isinstance(holidays, dict):
+        return ["holidays는 {연도: 날짜 목록} 맵이어야 합니다"]
+    out: list[str] = []
+    for year, days in holidays.items():
+        ok = isinstance(year, str) and YEAR.match(year) and isinstance(days, list)
+        if not (ok and all(isinstance(d, str) and DAY.match(d) for d in days) and len(set(days)) == len(days)):
+            out.append("holidays는 연도(4자리)별로 중복 없는 YYYY-MM-DD 목록이어야 합니다")
+            break
+    return out
+
+
+def _host_account_problems(host_accounts: Any) -> list[str]:
+    if not isinstance(host_accounts, dict):
+        return ["host_accounts는 {호스트: 계정 이름 목록} 맵이어야 합니다"]
+    bad = [h for h, names in host_accounts.items() if not (_text(h) and _unique_texts(names))]
+    return [f"host_accounts[{h}]는 중복 없는 비어 있지 않은 문자열 목록이어야 합니다" for h in bad]
+
+
 def config_problems(doc: Any) -> list[str]:
     """``inventory/config/log_review`` 문서가 스키마를 어기는 곳(키 이름만, 값 없음). 맞으면 빈 목록."""
     if not isinstance(doc, dict):
         return ["문서가 맵이 아닙니다"]
     out = [
         f"알 수 없는 키: {k}"
-        for k in sorted(set(doc) - {*ADDRESS_LISTS, "personal_info_systems", "device_admin_accounts"})
+        for k in sorted(
+            set(doc) - {*ADDRESS_LISTS, "personal_info_systems", "device_admin_accounts", "holidays", "host_accounts"}
+        )
     ]
+    out += _holiday_problems(doc.get("holidays", {})) + _host_account_problems(doc.get("host_accounts", {}))
     if not doc.get("normal_sources"):
         out.append("normal_sources는 1개 이상 필요합니다")
     for key in ADDRESS_LISTS:
@@ -85,6 +109,25 @@ def _need(reader: Reader, doc: str, keys: tuple[str, ...]) -> dict[str, Any]:
     if missing:
         raise OpenBaoError(f"{doc}에 필수 키가 없거나 비었습니다: {missing}")
     return dict(data)
+
+
+def load_account_names(reader: Reader, hosts: list[str]) -> dict[str, list[str]]:
+    """호스트별 등록 관리 계정 이름(1부 1번). Asset 문서의 ``access``가 가리키는 Credential의 ``username``만 읽는다.
+
+    Asset 문서가 없거나 ``access.admin_credentials``가 없는 호스트는 결과에서 뺀다(선언 없음이지 root만 허용이 아니다).
+    Credential을 읽지 못하면 호스트를 조용히 빼지 않고 실패한다. 비밀(``password`` 등)은 읽어도 버린다.
+    """
+    out: dict[str, list[str]] = {}
+    for host in hosts:
+        access = reader.read(f"inventory/assets/{host}", required=False).get("access")
+        access = access if isinstance(access, dict) else {}
+        creds = [c for c in (access.get("admin_credentials") or []) if _text(c)]
+        if not creds:
+            continue
+        creds += [c for c in [access.get("bootstrap_credential")] if _text(c)]
+        names = {_need(reader, f"secrets/assets/{host}/credentials/{c}", ("username",))["username"] for c in creds}
+        out[host] = sorted(names)
+    return out
 
 
 def asset_addresses(reader: Reader, hosts: list[str]) -> dict[str, list[str]]:
