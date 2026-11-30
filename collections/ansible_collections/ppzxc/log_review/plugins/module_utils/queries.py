@@ -4,10 +4,10 @@ from __future__ import annotations
 
 from typing import Any
 
-from ansible_collections.ppzxc.log_review.plugins.module_utils import sources
+from ansible_collections.ppzxc.log_review.plugins.module_utils import devices, sources
 
 # 판정 모듈. 후속 티켓은 모듈 하나를 만들고 여기에 한 줄을 더한다.
-JUDGE_MODULES = (sources,)
+JUDGE_MODULES = (sources, devices)
 
 
 def registry(name: str) -> dict[str, Any]:

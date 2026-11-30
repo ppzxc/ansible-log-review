@@ -68,7 +68,8 @@ def test_the_same_account_from_two_sources_within_two_minutes_is_listed_and_the_
             _minute("dave", OFFICE, T0 + 60 * S),  # 접속 위치 하나: 아님
         ]
     )
-    assert item["status"] == "auto" and item["verdict"] == "확인 필요"
+    # 장비 설정이 없으면 장비 몫이 점검 불가(장비 그룹 비어 있음)라 항목은 일부 자동이다
+    assert item["status"] == "partial" and item["verdict"] == "확인 필요"
     assert [r["계정"] for r in rows] == ["alice", "bob"]
     assert rows[0]["접속 위치"] == "192.0.2.77, 203.0.113.10(사무실)"
     assert rows[0]["시작"] == "2026-10-15 10:00" and rows[0]["끝"] == "2026-10-15 10:01" and rows[0]["건수"] == 2
@@ -76,7 +77,9 @@ def test_the_same_account_from_two_sources_within_two_minutes_is_listed_and_the_
 
 def test_no_account_with_two_sources_is_no_finding():
     item = _item(_model(minutes=[_minute("alice", OFFICE, T0), _minute("alice", OFFICE, T0 + 60 * S)]))
-    assert item["status_label"] == "자동 점검" and item["verdict"] == "이상 없음"
+    assert (
+        item["status_label"] == "일부 자동" and item["verdict"] == "이상 없음"
+    )  # 장비 그룹 비어 있음(장비 몫 점검 불가)
     assert item["rows"] == [] and item["columns"] == []
 
 

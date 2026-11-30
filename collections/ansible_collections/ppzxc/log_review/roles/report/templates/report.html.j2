@@ -27,6 +27,18 @@
     <tbody>{% for r in i.rows %}<tr>{% for v in r %}<td{% if v == '기록 없음' %} class="nodata"{% endif %}>{{ cell(v) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
   </table>
 {%- endif %}
+{%- for s in i.sections | default([]) %}
+  <div class="section" data-kind="{{ s.kind | e }}" data-status="{{ s.status | e }}">
+    <h4>{{ s.title | e }}</h4>
+    <div class="small"><span class="tag st-{{ s.status }}">{{ s.status_label | e }}</span> {{ verdict_line(s) }}{{ summary_list(s) }}</div>
+{%- if s.rows %}
+    <table class="rows">
+      <thead><tr>{% for c in s.columns %}<th>{{ c | e }}</th>{% endfor %}</tr></thead>
+      <tbody>{% for r in s.rows %}<tr>{% for v in r %}<td{% if v == '기록 없음' %} class="nodata"{% endif %}>{{ cell(v) }}</td>{% endfor %}</tr>{% endfor %}</tbody>
+    </table>
+{%- endif %}
+  </div>
+{%- endfor %}
   <table class="human2{{ ' ok-small' if i.verdict == '이상 없음' else '' }}">
     <tr><th>최종 판정</th><th>점검자 소견</th><th>조치 내역</th></tr>
     <tr><td class="final-verdict">{{ i.final_verdict | e }}</td><td class="remarks">{{ i.remarks | e }}</td><td class="action">{{ i.action | e }}</td></tr>
