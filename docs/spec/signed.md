@@ -70,7 +70,7 @@
 | `SGN-024` | `Assert the signed copy and its record were kept` | `tests/integration/test_signed.py` |
 | `SGN-025` | `Resolve the S3 target of the archive` | `tests/integration/test_signed.py` |
 | `SGN-026` | `List the scheduled run pointers` | `tests/integration/test_signed.py` |
-| `SGN-027` | `Get every pointer` | `tests/integration/test_signed.py` |
+| `SGN-027` | `Get the newest pointers` | `tests/integration/test_signed.py` |
 | `SGN-028` | `Pick the previous scheduled run (or the legacy one on the first scheduled run)` | `tests/integration/test_signed.py` |
 | `SGN-029` | `Get the signed copy record of that run` | `tests/integration/test_signed.py` |
 | `SGN-030` | `Decide the previous signed copy state of this report` | `tests/integration/test_signed.py` |

@@ -25,5 +25,4 @@ pre-commit:
     ansible-lint:
       run: uv run --frozen ansible-lint --nocolor -q
     pytest:
-      # 테스트가 다른 저장소에 git을 부르므로 hook이 넘기는 GIT_* 환경을 비운다(golden 재캡처 시험).
-      run: env -u GIT_DIR -u GIT_INDEX_FILE -u GIT_WORK_TREE uv run --frozen pytest -m "not slow" -q -n 4
+      run: uv run --frozen pytest -m "not slow" -q -n 4

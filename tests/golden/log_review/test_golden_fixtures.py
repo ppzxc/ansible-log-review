@@ -73,5 +73,7 @@ def test_fixtures_use_only_pseudonyms():
 @pytest.mark.skipif(not Path(ORIGIN).is_dir(), reason="원본 저장소 없음")
 def test_recapturing_gives_the_same_golden():
     cmd = [sys.executable, str(ROOT / "scripts" / "capture_golden_log_review.py"), "--check", "--origin", ORIGIN]
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    # 커밋 hook이 넘기는 GIT_* 환경을 비운다: 캡처가 다른 저장소(ORIGIN)에 git을 부른다.
+    env = {k: v for k, v in os.environ.items() if k not in ("GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE")}
+    r = subprocess.run(cmd, capture_output=True, text=True, env=env)
     assert r.returncode == 0, r.stdout + r.stderr

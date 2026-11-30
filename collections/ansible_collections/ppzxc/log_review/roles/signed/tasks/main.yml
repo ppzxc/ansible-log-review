@@ -48,9 +48,11 @@
 
         - name: Name the pointers to read
           ansible.builtin.set_fact:
-            _log_review_signed_names: "{{ _log_review_signed_listing | ppzxc.log_review.log_review_signed_pointer_keys }}"
+            _log_review_signed_names: >-
+              {{ _log_review_signed_listing | ppzxc.log_review.log_review_signed_pointer_keys(log_review_run.run_id) }}
 
-        - name: "[SGN-027] Get every pointer"
+        # 이번 실행보다 앞선 포인터 중 가장 늦은 3개만 읽는다(실행 ID 정렬 = 시간 순서).
+        - name: "[SGN-027] Get the newest pointers"
           vars:
             _req: >-
               {{ _log_review_signed_s3.target | ppzxc.log_review.log_review_s3_request('GET', item, none, none,
@@ -64,7 +66,7 @@
             timeout: "{{ log_review_s3.timeout | default(30) }}"
             validate_certs: "{{ log_review_s3.validate_certs | default(true) | bool }}"
             ca_path: "{{ log_review_s3.ca_file | default(omit, true) }}"
-          loop: "{{ _log_review_signed_names['keys'] }}"
+          loop: "{{ _log_review_signed_names['keys'][-3:] }}"
           loop_control:
             label: "{{ item }}"
           register: _log_review_signed_pointers
@@ -72,11 +74,47 @@
           changed_when: false
           no_log: true
 
-        - name: Gather the pointers
+        - name: Gather the newest pointers
           ansible.builtin.set_fact:
             _log_review_signed_history: >-
               {{ (_log_review_signed_pointers.results | default([]) | ppzxc.log_review.log_review_signed_pointer_history)
                  if _log_review_signed_names.state == 'ok' else _log_review_signed_names }}
+
+        # 최신 몇 개에 정기 실행 포인터가 없을 때만(수시 실행·깨진·사라진 포인터뿐) 더 오래된 포인터를 읽는다.
+        # 읽지 못한 포인터가 있으면(history 실패) 더 오래된 실행을 고르지 않으므로 여기 오지 않는다.
+        - name: Get the older pointers
+          vars:
+            _run: "{{ {'run_id': log_review_run.run_id, 'started_at': log_review_run.started_at} }}"
+            _req: >-
+              {{ _log_review_signed_s3.target | ppzxc.log_review.log_review_s3_request('GET', item, none, none,
+                 now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ')) }}
+          ansible.builtin.uri:
+            url: "{{ _req.url }}"
+            method: GET
+            headers: "{{ _req.headers }}"
+            return_content: true
+            status_code: [-1, 200, 403, 404, 500, 503]
+            timeout: "{{ log_review_s3.timeout | default(30) }}"
+            validate_certs: "{{ log_review_s3.validate_certs | default(true) | bool }}"
+            ca_path: "{{ log_review_s3.ca_file | default(omit, true) }}"
+          loop: >-
+            {{ _log_review_signed_names['keys'][:-3]
+               if (_log_review_signed_history.state == 'ok'
+                   and (_log_review_signed_history.pointers | ppzxc.log_review.log_review_signed_pick(_run)) is none)
+               else [] }}
+          loop_control:
+            label: "{{ item }}"
+          register: _log_review_signed_older
+          failed_when: false
+          changed_when: false
+          no_log: true
+
+        - name: Gather all the pointers
+          ansible.builtin.set_fact:
+            _log_review_signed_history: >-
+              {{ ((_log_review_signed_older.results | default([]) + _log_review_signed_pointers.results | default([]))
+                  | ppzxc.log_review.log_review_signed_pointer_history)
+                 if (_log_review_signed_older.results | default([]) | length > 0) else _log_review_signed_history }}
 
     - name: "[SGN-028] Pick the previous scheduled run (or the legacy one on the first scheduled run)"
       vars:

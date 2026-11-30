@@ -4,6 +4,8 @@ import pytest
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period
 
+pytestmark = pytest.mark.devices
+
 TZ = "Asia/Seoul"
 STARTED = "2026-10-31T22:00:05Z"
 # 2026-10-15 10:00:00 KST = 2026-10-15T01:00:00Z

@@ -6,6 +6,8 @@ from pathlib import Path
 import pytest
 import yaml
 
+pytestmark = pytest.mark.devices
+
 ROOT = Path(__file__).resolve().parents[2]
 REPORT = ROOT / "collections/ansible_collections/ppzxc/log_review/roles/report"
 

@@ -37,6 +37,7 @@ testpaths = ["tests"]
 pythonpath = ["collections", "."]
 markers = [
   "slow: ansible-playbook을 실제로 실행하는 테스트(커밋 hook은 제외, CI는 실행)",
+  "devices: 장비 관리자 로그인 몫(devices.EXTENDS)을 켠 채로 도는 테스트",
   "spec(id): 이 테스트가 검증하는 Spec ID(3-Way Spec 검증기가 읽는다)",
 ]
 addopts = "-p no:cacheprovider --strict-markers"
@@ -44,6 +45,7 @@ addopts = "-p no:cacheprovider --strict-markers"
 [tool.ruff]
 line-length = 120
 target-version = "py312"
+force-exclude = true  # lefthook이 넘기는 스테이징 파일 경로에도 아래 제외를 적용한다
 # golden 특성화 캡처(scripts/capture_golden_log_review.py, tests/golden/)는 원본 코드·스타일을 그대로 옮긴 산출물이라 서식·lint 대상에서 뺀다.
 # 동작은 tests/golden/log_review/test_golden_fixtures.py가 고정한다.
 extend-exclude = [

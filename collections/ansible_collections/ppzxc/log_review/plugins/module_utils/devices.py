@@ -14,13 +14,12 @@
   '등록된 장비 관리자 계정 목록 없음'으로 싣고, 로그인이 없어도 확인 필요다.
 업무시간·공휴일·2번 기준은 ``settings['accounts']``, 정상 접속 위치·12번 기준은 ``settings['sources']``를 서버와 같이 쓴다.
 
-shortcut: 수집 공백 호스트 연결용 ``coverage``·``worst_window``는 1부 1~5번 판정(계정 묶음)이 생기면 거기서 가져다 쓰게 옮긴다.
 """
 
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import date, datetime, timedelta
+from datetime import datetime
 from typing import Any
 
 from ansible_collections.ppzxc.log_review.plugins.module_utils import collection
@@ -30,6 +29,20 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.common import (
     GAP_NOTE,
     gap_label,
     to_int,
+)
+from ansible_collections.ppzxc.log_review.plugins.module_utils.hours import (
+    HOUR,
+    MINUTE,
+    Calendar,
+    cap_rows,
+    coverage,
+    hour_of,
+    kinds_label,
+    minute_of,
+    query,
+    text,
+    when,
+    worst_window,
 )
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
     AUTO,
@@ -52,10 +65,6 @@ FORTIGATE_LOGINS = "device_fortigate_logins"
 FORTIGATE_CHANGES = "device_fortigate_changes"
 SWITCH_FAILURES = "device_switch_login_failures"
 SWITCH_CHANGES = "device_switch_config_changes"
-MAX_ROWS = 200
-
-_MINUTE = "date_format(_timestamp, '%Y-%m-%d %H:%M', '{offset}')"
-_HOUR = "date_format(_timestamp, '%Y-%m-%d %H', '{offset}')"
 _LIMIT = (
     "sudo 명령만 본다: sudo 없이 root 셸 안에서 실행한 명령, su 뒤의 명령, root 직접 로그인의 명령, 자동화 도구가 실행한 "
     "관리자 명령은 세지 않는다"
@@ -78,7 +87,7 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": SUDO_MINUTELY,
             "size": 50000,
-            "sql": "SELECT host_name AS host, user_name AS user, " + _MINUTE + " AS minute, count(*) AS runs "
+            "sql": "SELECT host_name AS host, user_name AS user, " + MINUTE + " AS minute, count(*) AS runs "
             "FROM \"security_logs\" WHERE event_action = 'sudo' AND event_outcome = 'success' "
             "AND coalesce(process_command_line, '') NOT LIKE '%BECOME-SUCCESS-%' GROUP BY host, user, minute",
         }
@@ -89,7 +98,7 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
             "name": FORTIGATE_LOGINS,
             "size": 50000,
             "sql": "SELECT coalesce(device_id, device_name) AS device, user_name AS user, source_address AS source, "
-            + _MINUTE
+            + MINUTE
             + " AS minute, "
             + _OUTCOME
             + " AS outcome, count(*) AS logins, min(_timestamp) AS first_us, max(_timestamp) AS last_us "
@@ -99,7 +108,7 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORTIGATE_CHANGES,
             "size": 20000,
-            "sql": "SELECT coalesce(device_id, device_name) AS device, user_name AS user, " + _HOUR + " AS hour, "
+            "sql": "SELECT coalesce(device_id, device_name) AS device, user_name AS user, " + HOUR + " AS hour, "
             "CASE WHEN body LIKE '%cfgpath=\"system.admin%' OR body LIKE '%cfgpath=\"system.accprofile%' "
             "THEN 'admin' ELSE 'config' END AS target, "
             "CASE WHEN body LIKE '% ui=\"ha_daemon\"%' OR body LIKE '% ui=ha_daemon %' THEN 'ha' ELSE '' END AS via, "
@@ -111,59 +120,19 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": SWITCH_FAILURES,
             "size": 20000,
-            "sql": "SELECT coalesce(device_id, device_name) AS device, " + _MINUTE + " AS minute, count(*) AS failures "
+            "sql": "SELECT coalesce(device_id, device_name) AS device, " + MINUTE + " AS minute, count(*) AS failures "
             "FROM \"system_logs\" WHERE service_name = 'switch-syslog' AND event_name = 'SEC_LOGIN-4-LOGIN_FAILED' "
             "GROUP BY device, minute",
         },
         {
             "name": SWITCH_CHANGES,
             "size": 20000,
-            "sql": "SELECT coalesce(device_id, device_name) AS device, " + _HOUR + " AS hour, count(*) AS changes "
+            "sql": "SELECT coalesce(device_id, device_name) AS device, " + HOUR + " AS hour, count(*) AS changes "
             "FROM \"system_logs\" WHERE service_name = 'switch-syslog' AND event_name = 'SYS-5-CONFIG_I' "
             "GROUP BY device, hour",
         },
     ],
 }
-
-
-def _text(value: Any) -> str:
-    return str(value if value is not None else "").strip()
-
-
-def minute_of(text: Any) -> datetime | None:
-    try:
-        return datetime.strptime(_text(text), "%Y-%m-%d %H:%M")
-    except ValueError:
-        return None
-
-
-def query(ctx: dict[str, Any], name: str) -> dict[str, Any]:
-    return ctx["results"].get(name) or {"ok": False, "hits": [], "error": "조회하지 않음"}
-
-
-def worst_window(points: list[tuple[datetime, int]], window: int) -> tuple[int, datetime | None]:
-    """분 단위 (시각, 건수) 목록에서 ``window``분 구간(시작 분 포함, 시작+window분 미만)의 최대 합과 그 시작 시각."""
-    points = sorted(points)
-    best, start, j, total = 0, None, 0, 0
-    for t, n in points:
-        while j < len(points) and points[j][0] - t < timedelta(minutes=window):
-            total += points[j][1]
-            j += 1
-        if total > best:
-            best, start = total, t
-        total -= n
-    return best, start
-
-
-def coverage(ctx: dict[str, Any]) -> tuple[list[str], str]:
-    """(로그가 없는 날이 있는 호스트 목록, 공백을 확인하지 못한 사유)."""
-    hosts = [_text(h) for h in ((ctx["settings"].get("collection_targets") or {}).get("hosts") or [])]
-    gap = sorted(set(hosts) & set(ctx["collection_gap"]))
-    status = ctx["results"].get(collection.HOSTS_DAILY)
-    unknown = ""
-    if hosts and not (status or {}).get("ok"):
-        unknown = f"로그가 없는 날을 확인하지 못함({(status or {}).get('error') or '조회하지 않음'})"
-    return gap, unknown
 
 
 def judge_command_burst(ctx: dict[str, Any]) -> dict[str, Any]:
@@ -181,7 +150,7 @@ def judge_command_burst(ctx: dict[str, Any]) -> dict[str, Any]:
     hosts: dict[str, set[str]] = {}
     totals: dict[str, int] = {}
     for h in res["hits"]:
-        user, host, t, n = _text(h.get("user")), _text(h.get("host")), minute_of(h.get("minute")), to_int(h.get("runs"))
+        user, host, t, n = text(h.get("user")), text(h.get("host")), minute_of(h.get("minute")), to_int(h.get("runs"))
         if not (user and t is not None and n > 0):
             continue
         per_minute.setdefault(user, {})
@@ -289,9 +258,7 @@ def _finish(
     if status == AUTO and (gap or unknown or blind):
         status = PARTIAL
     verdict = VERDICT_CHECK if (findings or gap or unknown or blind) else VERDICT_OK
-    if len(rows) > MAX_ROWS:
-        parts.append(f"표는 앞 {MAX_ROWS}행만 싣는다(전체 {len(rows)}행)")
-        rows = rows[:MAX_ROWS]
+    rows = cap_rows(rows, parts)
     note = FINDING_NOTE if findings else (GAP_NOTE if (gap or unknown or blind) else "")
     return _section(
         kind,
@@ -311,10 +278,10 @@ def _logins(ctx: dict[str, Any], devs: list[str]) -> tuple[tuple[list[dict[str, 
         return None, res["error"]
     wanted, rows, unknown = set(devs), [], 0
     for h in res["hits"]:
-        device, n = _text(h.get("device")), to_int(h.get("logins"))
+        device, n = text(h.get("device")), to_int(h.get("logins"))
         if device not in wanted or n <= 0:
             continue
-        outcome = _text(h.get("outcome"))
+        outcome = text(h.get("outcome"))
         if outcome not in ("success", "failure"):
             unknown += n
             continue
@@ -322,9 +289,9 @@ def _logins(ctx: dict[str, Any], devs: list[str]) -> tuple[tuple[list[dict[str, 
         rows.append(
             {
                 "device": device,
-                "user": _text(h.get("user")),
-                "source": _text(h.get("source")),
-                "minute": _text(h.get("minute")),
+                "user": text(h.get("user")),
+                "source": text(h.get("source")),
+                "minute": text(h.get("minute")),
                 "outcome": outcome,
                 "logins": n,
                 "first": first,
@@ -339,8 +306,8 @@ def _admin_accounts(ctx: dict[str, Any]) -> dict[str, set[str]]:
     out: dict[str, set[str]] = {}
     value = (ctx["settings"].get("devices") or {}).get("admin_accounts")
     for entry in value if isinstance(value, list) else []:
-        if isinstance(entry, dict) and _text(entry.get("device")) and isinstance(entry.get("accounts"), list):
-            out.setdefault(_text(entry["device"]), set()).update(_text(a) for a in entry["accounts"] if _text(a))
+        if isinstance(entry, dict) and text(entry.get("device")) and isinstance(entry.get("accounts"), list):
+            out.setdefault(text(entry["device"]), set()).update(text(a) for a in entry["accounts"] if text(a))
     return out
 
 
@@ -404,7 +371,7 @@ def _switch_failures(ctx: dict[str, Any], devs: list[str]) -> dict[str, Any]:
     wanted = set(devs)
     series: dict[str, list[tuple[datetime, int]]] = {}
     for h in res["hits"]:
-        device, t, n = _text(h.get("device")), minute_of(h.get("minute")), to_int(h.get("failures"))
+        device, t, n = text(h.get("device")), minute_of(h.get("minute")), to_int(h.get("failures"))
         if device in wanted and t is not None and n > 0:
             series.setdefault(device, []).append((t, n))
     rows: list[list[Any]] = []
@@ -420,82 +387,15 @@ def _switch_failures(ctx: dict[str, Any], devs: list[str]) -> dict[str, Any]:
     return _finish(ctx, SWITCH, devs, PARTIAL, rows, summary, columns, rows)
 
 
-# 업무시간 판정은 1부 1~5번 묶음과 같은 기준(settings['accounts'])을 쓴다.
-def _whole_hour(value: Any, default: int) -> int:
-    """업무시간 경계(정시). 8·'8'·'08:00'을 받는다. 정시가 아니거나 0~24 밖이면 오류다(시 단위 집계로 판정할 수 없다)."""
-    if value is None or _text(value) == "":
-        return default
-    hour, _sep, minute = _text(value).partition(":")
-    if not hour.isdigit() or (minute and minute.strip("0")) or not 0 <= int(hour) <= 24:
-        raise ValueError(f"업무시간 경계는 정시여야 함: {value!r}")
-    return int(hour)
-
-
-class _Calendar:
-    """평일 start~end시(정시, 끝 미포함) KST 밖, 주말, 연도별 공휴일 목록."""
-
-    def __init__(self, ctx: dict[str, Any]) -> None:
-        cfg = ctx["settings"].get("accounts") or {}
-        hours = cfg.get("business_hours") or {}
-        self.start = _whole_hour(hours.get("start"), 8)
-        self.end = _whole_hour(hours.get("end"), 20)
-        year = _text(ctx["period"].get("month"))[:4]
-        listed: set[str] | None = None
-        for key, days in (cfg.get("holidays") or {}).items():
-            if _text(key) == year:  # YAML 키가 숫자(2026)든 문자열('2026')이든 같은 해다
-                listed = {_text(d) for d in (days or [])}
-        self.holidays = listed  # None = 그 해 목록 없음(빈 목록과 다르다)
-
-    def kind(self, day: str, hour: int) -> str:
-        """'주말'·'공휴일'·'야간' 또는 업무시간이면 ''."""
-        try:
-            weekday = date.fromisoformat(day).weekday()
-        except ValueError:
-            return ""
-        if weekday >= 5:
-            return "주말"
-        if self.holidays and day in self.holidays:
-            return "공휴일"
-        return "야간" if hour < self.start or hour >= self.end else ""
-
-    def status(self) -> str:
-        return AUTO if self.holidays is not None else PARTIAL
-
-
-def _hour_of(text: Any) -> tuple[str, int] | None:
-    text = _text(text)
-    try:
-        return text[:10], int(text[11:13])
-    except ValueError:
-        return None
-
-
-def _when(stamps: set[str], limit: int = 6) -> list[str]:
-    """일시 칸: 날짜별로 시각을 묶은 목록(``['10-12 20·21시', ...]``). 한도를 넘으면 끝에 '외 N건'."""
-    ordered = sorted(stamps)
-    by_day: dict[str, list[str]] = {}
-    for s in ordered[:limit]:
-        day, _sp, hour = s.partition(" ")
-        by_day.setdefault(day[5:], []).append(hour)
-    out = [f"{day} {'·'.join(hours)}시" for day, hours in by_day.items()]
-    if len(ordered) > limit:
-        out.append(f"외 {len(ordered) - limit}건")
-    return out
-
-
-def _kinds_label(kinds: set[str]) -> str:
-    return "·".join(k for k in ("주말", "공휴일", "야간") if k in kinds)
-
-
 def _fortigate_off_hours_login(ctx: dict[str, Any], devs: list[str]) -> dict[str, Any]:
     data, error = _logins(ctx, devs)
     if data is None:
         return _section(FORTIGATE, FAILED, reason=error)
     rows_in, unknown = data
-    cal = _Calendar(ctx)
+    cal = Calendar(ctx)
     found: dict[tuple[str, str], dict[str, Any]] = {}
     for r in rows_in:
-        at = _hour_of(r["minute"][:13])
+        at = hour_of(r["minute"][:13])
         if r["outcome"] != "success" or not at:
             continue
         kind = cal.kind(*at)
@@ -505,7 +405,7 @@ def _fortigate_off_hours_login(ctx: dict[str, Any], devs: list[str]) -> dict[str
             e["count"] += r["logins"]
             e["stamps"].add(f"{at[0]} {at[1]:02d}")
     rows: list[list[Any]] = [
-        [device, user, _kinds_label(e["kinds"]), e["count"], _when(e["stamps"])]
+        [device, user, kinds_label(e["kinds"]), e["count"], when(e["stamps"])]
         for (device, user), e in sorted(found.items())
     ]
     summary = f"업무시간 외 관리자 로그인 {sum(e['count'] for e in found.values())}건(장비·계정 {len(found)}개)"
@@ -517,28 +417,28 @@ def _fortigate_off_hours_privilege(ctx: dict[str, Any], devs: list[str]) -> dict
     res = query(ctx, FORTIGATE_CHANGES)
     if not res["ok"]:
         return _section(FORTIGATE, FAILED, reason=res["error"])
-    cal = _Calendar(ctx)
+    cal = Calendar(ctx)
     wanted = set(devs)
     found: dict[tuple[str, str, str], dict[str, Any]] = {}
     for h in res["hits"]:
-        device, at, n = _text(h.get("device")), _hour_of(h.get("hour")), to_int(h.get("changes"))
+        device, at, n = text(h.get("device")), hour_of(h.get("hour")), to_int(h.get("changes"))
         if device not in wanted or not at or n <= 0:
             continue
         kind = cal.kind(*at)
         if not kind:
             continue
-        if _text(h.get("via")) == "ha":
+        if text(h.get("via")) == "ha":
             change = CHANGE_HA
         else:
-            change = CHANGE_ADMIN if _text(h.get("target")) == "admin" else CHANGE_CONFIG
-        e = found.setdefault((device, _text(h.get("user")), change), {"kinds": set(), "count": 0, "stamps": set()})
+            change = CHANGE_ADMIN if text(h.get("target")) == "admin" else CHANGE_CONFIG
+        e = found.setdefault((device, text(h.get("user")), change), {"kinds": set(), "count": 0, "stamps": set()})
         e["kinds"].add(kind)
         e["count"] += n
         e["stamps"].add(f"{at[0]} {at[1]:02d}")
     rows: list[list[Any]] = []
     findings: list[list[Any]] = []
     for (device, user, change), e in sorted(found.items()):
-        row = [device, user, change, _kinds_label(e["kinds"]), e["count"], _when(e["stamps"])]
+        row = [device, user, change, kinds_label(e["kinds"]), e["count"], when(e["stamps"])]
         rows.append(row)
         if change == CHANGE_ADMIN:
             findings.append(row)
@@ -554,11 +454,11 @@ def _switch_off_hours_privilege(ctx: dict[str, Any], devs: list[str]) -> dict[st
     res = query(ctx, SWITCH_CHANGES)
     if not res["ok"]:
         return _section(SWITCH, FAILED, reason=res["error"])
-    cal = _Calendar(ctx)
+    cal = Calendar(ctx)
     wanted = set(devs)
     found: dict[str, dict[str, Any]] = {}
     for h in res["hits"]:
-        device, at, n = _text(h.get("device")), _hour_of(h.get("hour")), to_int(h.get("changes"))
+        device, at, n = text(h.get("device")), hour_of(h.get("hour")), to_int(h.get("changes"))
         if device not in wanted or not at or n <= 0:
             continue
         kind = cal.kind(*at)
@@ -568,7 +468,7 @@ def _switch_off_hours_privilege(ctx: dict[str, Any], devs: list[str]) -> dict[st
             e["count"] += n
             e["stamps"].add(f"{at[0]} {at[1]:02d}")
     rows: list[list[Any]] = [
-        [device, "설정 변경(SYS-5-CONFIG_I)", _kinds_label(e["kinds"]), e["count"], _when(e["stamps"])]
+        [device, "설정 변경(SYS-5-CONFIG_I)", kinds_label(e["kinds"]), e["count"], when(e["stamps"])]
         for device, e in sorted(found.items())
     ]
     summary = (
@@ -673,7 +573,7 @@ def _device_sections(ctx: dict[str, Any], key: str) -> list[dict[str, Any]]:
     parsing = cfg.get("parsing") or {}
     out: list[dict[str, Any]] = []
     for kind in (FORTIGATE, SWITCH):
-        devs = [_text(d) for d in (cfg.get(kind) or []) if _text(d)]
+        devs = [text(d) for d in (cfg.get(kind) or []) if text(d)]
         judge = DEVICE_JUDGES[key].get(kind)
         if not devs:
             out.append(_section(kind, UNAVAILABLE, reason=NO_DEVICES))

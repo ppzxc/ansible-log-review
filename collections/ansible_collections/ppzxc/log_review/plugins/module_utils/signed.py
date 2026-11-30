@@ -86,8 +86,11 @@ def previous_pick(pointers: Iterable[Mapping[str, Any]], run: Mapping[str, Any])
     return best[2] if best else None
 
 
-def pointer_keys(listing: Mapping[str, Any]) -> dict[str, Any]:
-    """``pointer/`` ListObjectsV2 응답 → ``{state: ok|failed, reason, keys}``. 첫 쪽이 잘렸으면 믿지 않는다(shortcut: 1000개 한도)."""
+def pointer_keys(listing: Mapping[str, Any], before: str = "") -> dict[str, Any]:
+    """``pointer/`` ListObjectsV2 응답 → ``{state: ok|failed, reason, keys}``. 첫 쪽이 잘렸으면 믿지 않는다(shortcut: 1000개 한도).
+
+    ``before``(실행 ID)가 있으면 그 실행의 포인터보다 앞에 정렬되는 키만 싣는다(실행 ID는 UTC 시작 시각이라 정렬 순서가 시간 순서다).
+    """
     status = listing.get("status", -1)
     if status != 200:
         why = "연결 불가·시간 초과" if status == -1 else f"HTTP {status}"
@@ -103,6 +106,8 @@ def pointer_keys(listing: Mapping[str, Any]) -> dict[str, Any]:
     ) in names:  # shortcut: 포인터 1000개(월 1개면 80년) 넘는 쪽 넘김은 안 한다, 그때 목록을 페이지로 읽는다
         return {"state": "failed", "reason": "pointer/ 목록이 너무 많음(첫 쪽을 넘김)", "keys": []}
     keys = [t for n, t in names if n == "Key" and t.startswith(s3.POINTER_PREFIX) and t.endswith(".json")]
+    if before:
+        keys = [k for k in keys if k < s3.pointer_key(before)]
     return {"state": "ok", "reason": "", "keys": sorted(keys)}
 
 
