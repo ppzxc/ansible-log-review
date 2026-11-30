@@ -18,15 +18,15 @@
 
 | 롤 | 책임 | 상태 |
 |---|---|---|
-| `prepare` | 실행 구분·시작 시각·실행 ID·점검 기간·조회 목록·실행 디렉터리 | 이 티켓 |
-| `search` | OpenObserve `POST _search` 조회 | 이 티켓 |
-| `report` | 보고서 모델과 A4 HTML | 이 티켓 |
-| `deliver` | 로컬·S3 보관, 정기 실행 포인터, 메일, 재발송 | 후속(티켓 7) |
-| `register_signed` | 서명본 등록과 전월 서명본 확인 | 후속(티켓 8) |
+| `prepare` | 실행 구분·시작 시각·실행 ID·점검 기간·조회 목록·실행 디렉터리 | 구현됨 |
+| `search` | OpenObserve `POST _search` 조회 | 구현됨 |
+| `report` | 보고서 모델과 A4 HTML | 구현됨 |
+| `deliver` | 로컬·S3 보관, 정기 실행 포인터, 메일, 재발송 | 구현됨 |
+| `signed` | 서명본 등록과 전월 서명본 확인 | 구현됨 |
 
 ## 정기 실행 시각
 
 매월 1일 **11:00 KST**에 Semaphore 정기 실행(`log_review_run_kind=scheduled`)을 건다. Host Audit 정기 실행은 1일 07:00 KST(Semaphore
 스케줄 시간대가 UTC면 09:00 KST)이고 Configuration Drift 하위 실행이 오래 걸릴 수 있어(기본 시간 초과 3600초) 두 시간 이상 띄운다.
 Cron은 스케줄 시간대가 `Asia/Seoul`이면 `0 11 1 * *`, UTC면 `0 2 1 * *`(같은 날 11:00 KST)이다.
-Semaphore 템플릿 작성은 티켓 9에서 한다.
+Semaphore 템플릿 설정은 `docs/semaphore-setup.md`에 있다.

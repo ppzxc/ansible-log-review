@@ -1,7 +1,7 @@
 # AGENTS.md
 
 월간 로그 점검 Log Review Report Ansible playbook 프로젝트. 먼저 `GLOSSARY.md`(용어)와 `docs/adr/`을 읽는다.
-구조·확장 규칙은 `README.md`와 `docs/spec/*.md`에 있다.
+문서 목차는 `docs/INDEX.md`(Semaphore 설정·런북·병행 대조). 구조·확장 규칙은 `README.md`와 `docs/spec/*.md`에 있다.
 
 ## 규칙
 
