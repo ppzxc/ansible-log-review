@@ -1,0 +1,14 @@
+---
+# 인접 컬렉션(playbook 프로젝트 안). Galaxy에 배포하지 않는다.
+namespace: "ppzxc"
+name: "log_review"
+readme: README.md
+version: 0.1.0
+authors:
+  - ppzxc
+description: 월간 로그 점검 Log Review Report 롤과 순수 Python 판정 엔진
+license: ["GPL-3.0-or-later"]
+tags: ["security", "audit", "tools"]
+repository: https://github.com/ppzxc/log-review
+build_ignore:
+  - "**/__pycache__"

@@ -1,0 +1,8 @@
+---
+# 실행 구분: on_demand(수시, 기본값, 시험용) 또는 scheduled(정기, 매월 1일). docs/spec/run.md
+log_review_run_kind: on_demand
+# 실행 디렉터리의 상위 경로(절대 경로). 실행마다 <root>/<run_id>/ 하나가 생긴다.
+log_review_output_root: "{{ lookup('ansible.builtin.env', 'LOG_REVIEW_OUTPUT_ROOT') | default(playbook_dir ~ '/output', true) }}"
+log_review_timezone: Asia/Seoul
+# 테스트용 주입 시각(YYYY-MM-DDTHH:MM:SSZ). 비우면 지금(UTC).
+log_review_now: ""

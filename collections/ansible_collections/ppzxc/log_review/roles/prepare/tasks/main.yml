@@ -1,0 +1,36 @@
+---
+# 실행 준비(러너 localhost): 실행 구분 확인, 시작 시각·실행 ID·점검 기간·조회 목록 확정, 실행 디렉터리 생성.
+- name: "[RUN-001] Assert the run inputs are supported"
+  ansible.builtin.assert:
+    that:
+      - log_review_run_kind in ['on_demand', 'scheduled']
+      - log_review_output_root is match('^/')
+    fail_msg: >-
+      log_review_run_kind는 on_demand 또는 scheduled여야 하고(받은 값: {{ log_review_run_kind }}),
+      log_review_output_root는 절대 경로여야 한다.
+    quiet: true
+
+- name: "[RUN-002] Fix the run start time and run ID"
+  vars:
+    _started: "{{ log_review_now | default('', true) or now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ') }}"
+  ansible.builtin.set_fact:
+    log_review_run:
+      kind: "{{ log_review_run_kind }}"
+      started_at: "{{ _started }}"
+      run_id: "{{ _started | ppzxc.log_review.log_review_run_id }}"
+      timezone: "{{ log_review_timezone }}"
+      dir: "{{ log_review_output_root }}/{{ _started | ppzxc.log_review.log_review_run_id }}"
+
+- name: "[RUN-003] Fix the review period and the OpenObserve searches"
+  vars:
+    _period: "{{ log_review_run.started_at | ppzxc.log_review.log_review_period(log_review_run.timezone) }}"
+  ansible.builtin.set_fact:
+    log_review_period: "{{ _period }}"
+    log_review_queries: "{{ _period | ppzxc.log_review.log_review_queries }}"
+
+- name: "[RUN-004] Create the run directory"
+  ansible.builtin.file:
+    path: "{{ log_review_run.dir }}"
+    state: directory
+    mode: "0700"
+  when: not ansible_check_mode
