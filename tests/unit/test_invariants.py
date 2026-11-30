@@ -36,7 +36,10 @@ def _all_tasks() -> list[tuple[str, dict[str, Any]]]:
 
 @pytest.mark.spec("SRC-002")
 def test_the_only_task_that_talks_to_openobserve_is_a_post_to_search():
-    network = [(label, t) for label, t in _all_tasks() if any(m in t for m in NETWORK_MODULES)]
+    # OpenObserve를 부르는 쪽은 search 롤이다. deliver 롤의 S3·재발송 uri는 test_deliver_invariants.py가 지킨다.
+    network = [
+        (label, t) for label, t in _all_tasks() if label.startswith("search/") and any(m in t for m in NETWORK_MODULES)
+    ]
     assert len(network) == 1, [label for label, _ in network]
     label, task = network[0]
     uri = task["ansible.builtin.uri"]
@@ -68,7 +71,7 @@ def test_every_task_that_handles_credentials_or_search_results_is_no_log():
 
 @pytest.mark.spec("RPT-005")
 def test_the_search_task_takes_failures_as_values_and_never_marks_itself_changed():
-    task = next(t for label, t in _all_tasks() if "ansible.builtin.uri" in t)
+    task = next(t for label, t in _all_tasks() if label.startswith("search/") and "ansible.builtin.uri" in t)
     assert task["failed_when"] is False and task["changed_when"] is False and task["no_log"] is True
 
 

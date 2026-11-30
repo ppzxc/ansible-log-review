@@ -1,0 +1,117 @@
+---
+# ==============================================================================
+# S3(RustFS) 보관 (러너 localhost 전용) — docs/spec/storage.md
+# ==============================================================================
+# 이번 실행 디렉터리 전체(보고서·run.json)를 버킷의 <YYYY-MM>/<run_id>/에 그대로 올린다.
+# 정기 실행은 모든 파일이 200으로 올라간 뒤에만 포인터 pointer/<run_id>.json을 올린다 — 반쯤 올라간 실행이
+# 직전 정기 실행 포인터가 되지 않게 한다. 수시 실행과 보고서를 못 만든 실행은 포인터를 남기지 않는다.
+# 로컬 실행 디렉터리는 업로드에 성공해도 지우지 않는다(로컬이 기본 보관소, 정리는 RET-001·002의 보존 일수).
+# 이 파일은 실패로 멈추지 않는다: 문제는 미룬 실패(log_review_deferred_failures)에 더하고, 판정은
+# deliver 롤 마지막 태스크(DLV-001)가 다른 단계를 모두 마친 뒤 한다.
+# 키는 환경 변수 LOG_REVIEW_S3_ACCESS_KEY·LOG_REVIEW_S3_SECRET_KEY로만 받는다. 키를 만지는 태스크는 no_log.
+# 서명 시각은 벽시계(now)다 — 고정한 실행 시각(log_review_now)으로 서명하면 실제 S3가 거부한다.
+# ------------------------------------------------------------------------------
+- name: "[STO-001] Resolve the S3 target from the config block and the environment"
+  ansible.builtin.set_fact:
+    _log_review_s3: >-
+      {{ log_review_s3 | ppzxc.log_review.log_review_s3_target(
+           lookup('ansible.builtin.env', 'LOG_REVIEW_S3_ACCESS_KEY'),
+           lookup('ansible.builtin.env', 'LOG_REVIEW_S3_SECRET_KEY')) }}
+    _log_review_s3_prefix: "{{ log_review_run | ppzxc.log_review.log_review_s3_prefix(log_review_run.timezone) }}"
+  no_log: true
+
+- name: "[STO-002] Find every file of this run to keep"
+  ansible.builtin.find:
+    paths: "{{ log_review_run.dir }}"
+    recurse: true
+    file_type: file
+    hidden: true
+  register: _log_review_s3_files
+  when: _log_review_s3.problems | length == 0
+
+- name: "[STO-003] Compute the SHA-256 of every file to keep"
+  ansible.builtin.stat:
+    path: "{{ item.path }}"
+    checksum_algorithm: sha256
+    get_mime: false
+  loop: >-
+    {{ _log_review_s3_files.files | default([]) | map(attribute='path')
+       | ppzxc.log_review.log_review_s3_plan(log_review_run.dir, _log_review_s3_prefix) }}
+  loop_control:
+    label: "{{ item.rel }}"
+  register: _log_review_s3_stats
+  when: _log_review_s3.problems | length == 0
+
+# 결과에는 상태 코드만 남긴다. 연결 불가는 status -1(failed_when: false라 멈추지 않음).
+- name: "[STO-004] Upload this run to the S3 bucket"
+  vars:
+    _req: >-
+      {{ _log_review_s3.target | ppzxc.log_review.log_review_s3_request('PUT', item.item.key, none, item.stat.checksum,
+         now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ')) }}
+  ansible.builtin.uri:
+    url: "{{ _req.url }}"
+    method: PUT
+    src: "{{ item.stat.path }}"
+    remote_src: true
+    headers: "{{ _req.headers | combine({'Content-Type': item.item.content_type}) }}"
+    status_code: [200]
+    timeout: "{{ log_review_s3.timeout | default(30) }}"
+    validate_certs: "{{ log_review_s3.validate_certs | default(true) | bool }}"
+    ca_path: "{{ log_review_s3.ca_file | default(omit, true) }}"
+  loop: "{{ _log_review_s3_stats.results | default([]) | selectattr('stat', 'defined') | list }}"
+  loop_control:
+    label: "{{ item.item.rel }}"
+  register: _log_review_s3_uploads
+  failed_when: false
+  changed_when: _log_review_s3_uploads.status | default(-1) == 200
+  no_log: true
+
+- name: "[STO-005] Upload the pointer of a scheduled run after every file was kept"
+  vars:
+    _outcome: "{{ _log_review_s3_uploads.results | default([]) | ppzxc.log_review.log_review_s3_outcome }}"
+    _body: "{{ log_review_summary | ppzxc.log_review.log_review_s3_pointer(_log_review_s3_prefix) | to_json }}"
+    _req: >-
+      {{ _log_review_s3.target | ppzxc.log_review.log_review_s3_request('PUT',
+         log_review_run.run_id | ppzxc.log_review.log_review_s3_pointer_key, none, _body | hash('sha256'),
+         now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ')) }}
+  ansible.builtin.uri:
+    url: "{{ _req.url }}"
+    method: PUT
+    body: "{{ _body }}"
+    body_format: raw
+    headers: "{{ _req.headers | combine({'Content-Type': 'application/json'}) }}"
+    status_code: [200]
+    timeout: "{{ log_review_s3.timeout | default(30) }}"
+    validate_certs: "{{ log_review_s3.validate_certs | default(true) | bool }}"
+    ca_path: "{{ log_review_s3.ca_file | default(omit, true) }}"
+  register: _log_review_s3_pointer
+  failed_when: false
+  changed_when: _log_review_s3_pointer.status | default(-1) == 200
+  no_log: true
+  when:
+    - log_review_run.kind == 'scheduled'
+    - log_review_report_problem is not defined
+    - _log_review_s3.problems | length == 0
+    - _outcome.uploaded > 0
+    - _outcome.failed | length == 0
+
+# 결과 사실 log_review_s3_result는 뒤 단계(메일 본문의 보관 위치 등)가 읽는다. 값에 키는 없다.
+- name: "[STO-006] Record the S3 result and defer a failure to the end of the run"
+  vars:
+    _outcome: "{{ _log_review_s3_uploads.results | default([]) | ppzxc.log_review.log_review_s3_outcome }}"
+    _pointer_status: "{{ _log_review_s3_pointer.status | default(none) }}"
+    _reason: >-
+      {{ _log_review_s3.problems | ppzxc.log_review.log_review_s3_failure(_outcome, log_review_run.kind,
+         (_pointer_status | int) if _pointer_status not in [none, ''] else none) }}
+  ansible.builtin.set_fact:
+    log_review_s3_result:
+      state: "{{ 'failed' if _reason | length > 0 else 'kept' }}"
+      bucket: "{{ _log_review_s3.target.bucket }}"
+      prefix: "{{ _log_review_s3_prefix }}"
+      uploaded: "{{ _outcome.uploaded }}"
+      failed: "{{ _outcome.failed }}"
+      pointer: "{{ (_pointer_status | string) == '200' }}"
+    log_review_deferred_failures: >-
+      {{ (log_review_deferred_failures | default([]) | ppzxc.log_review.log_review_defer_failure('s3', _reason))
+         if _reason | length > 0 else log_review_deferred_failures | default([]) }}
+  no_log: true

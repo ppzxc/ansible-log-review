@@ -1,0 +1,106 @@
+---
+# ==============================================================================
+# 재발송 (러너 localhost 전용) — docs/spec/mail.md
+# ==============================================================================
+# 보고서를 다시 만들지 않는다. 실행 ID로 보관본(S3 설정이 있으면 버킷의 <YYYY-MM>/<run_id>/, 없으면 로컬 출력 루트의 <run_id>/)의
+# 실행 요약(run.json)과 보고서를 읽고, 보고서 SHA-256이 요약에 기록된 값과 같을 때만 처음과 같은 메일을 다시 보낸다.
+# 보관본은 바꾸지 않고, 새 실행 디렉터리도 만들지 않는다(S3에서 받은 파일은 임시 디렉터리에 두었다가 지운다).
+# 입력: log_review_resend_run_id. 설정 블록(log_review_s3, log_review_mail)과 환경 변수는 정기 실행과 같다.
+# ------------------------------------------------------------------------------
+- name: "[RSD-001] Assert the resend input is a run ID and the mail is configured"
+  ansible.builtin.assert:
+    that:
+      - log_review_resend_run_id | default('') is match('^lr-[0-9]{8}T[0-9]{6}Z$')
+      - log_review_mail is defined
+    fail_msg: "재발송은 log_review_resend_run_id(lr-YYYYMMDDTHHMMSSZ)와 log_review_mail 블록이 있어야 한다"
+    quiet: true
+
+- name: "[RSD-002] Locate the archived run"
+  ansible.builtin.tempfile:
+    state: directory
+    prefix: log-review-resend.
+  register: _log_review_resend_tmp
+  when: log_review_s3 is defined
+
+- name: Fix where the archived files are
+  ansible.builtin.set_fact:
+    _log_review_resend_dir: >-
+      {{ _log_review_resend_tmp.path if log_review_s3 is defined else log_review_output_root ~ '/' ~ log_review_resend_run_id }}
+    _log_review_resend_report_name: "log-review-{{ log_review_resend_run_id }}.html"
+    _log_review_resend_prefix: "{{ log_review_resend_run_id | ppzxc.log_review.log_review_s3_prefix_of(log_review_timezone) }}"
+
+- name: Resend the archived report
+  block:
+    - name: "[RSD-003] Get the archived summary and report from the bucket"
+      vars:
+        _target: >-
+          {{ log_review_s3 | ppzxc.log_review.log_review_s3_target(
+               lookup('ansible.builtin.env', 'LOG_REVIEW_S3_ACCESS_KEY'),
+               lookup('ansible.builtin.env', 'LOG_REVIEW_S3_SECRET_KEY')) }}
+        _req: >-
+          {{ _target.target | ppzxc.log_review.log_review_s3_request('GET', _log_review_resend_prefix ~ item, none, none,
+             now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ')) }}
+      ansible.builtin.uri:
+        url: "{{ _req.url }}"
+        method: GET
+        headers: "{{ _req.headers }}"
+        dest: "{{ _log_review_resend_dir }}/{{ item }}"
+        mode: "0600"
+        status_code: [-1, 200, 403, 404, 500, 503]
+        timeout: "{{ log_review_s3.timeout | default(30) }}"
+        validate_certs: "{{ log_review_s3.validate_certs | default(true) | bool }}"
+        ca_path: "{{ log_review_s3.ca_file | default(omit, true) }}"
+      loop: ["run.json", "{{ _log_review_resend_report_name }}"]
+      register: _log_review_resend_got
+      changed_when: false
+      no_log: true
+      when: log_review_s3 is defined
+
+    - name: "[RSD-004] Find the archived summary and report"
+      ansible.builtin.stat:
+        path: "{{ _log_review_resend_dir }}/{{ item }}"
+        checksum_algorithm: sha256
+        get_mime: false
+      loop: ["run.json", "{{ _log_review_resend_report_name }}"]
+      register: _log_review_resend_stat
+
+    - name: "[RSD-005] Assert the archived report exists and matches its recorded SHA-256"
+      vars:
+        _have: "{{ _log_review_resend_stat.results | map(attribute='stat.exists') | list }}"
+        _summary: "{{ (lookup('ansible.builtin.file', _log_review_resend_dir ~ '/run.json') | from_json) if _have[0] else {} }}"
+        _sha: "{{ _log_review_resend_stat.results[1].stat.checksum | default('') }}"
+      ansible.builtin.assert:
+        that:
+          - _have | min
+          - _summary.state | default('') == 'ok'
+          - _summary.run_id | default('') == log_review_resend_run_id
+          - _summary.report.file_name | default('') == _log_review_resend_report_name
+          - _summary | ppzxc.log_review.log_review_report_matches(_sha)
+        fail_msg: >-
+          재발송 중단 — {{ log_review_resend_run_id }}의 보관본을 찾지 못했거나 보고서 SHA-256이 실행 요약의 기록과 다르거나
+          보고서를 만들지 못한 실행이다(메일을 보내지 않음)
+        quiet: true
+
+    - name: Fix the facts of the resend mail
+      ansible.builtin.set_fact:
+        log_review_summary: "{{ lookup('ansible.builtin.file', _log_review_resend_dir ~ '/run.json') | from_json }}"
+        _log_review_attachment: "{{ _log_review_resend_dir }}/{{ _log_review_resend_report_name }}"
+        _log_review_archive: >-
+          {{ ('S3 ' ~ log_review_s3.bucket ~ '/' ~ _log_review_resend_prefix) if log_review_s3 is defined
+             else ('로컬 출력 루트의 ' ~ log_review_resend_run_id ~ '/') }}
+
+    - name: Mail the archived report again
+      ansible.builtin.include_tasks: mail.yml
+
+    - name: "[RSD-006] Fail the resend when the mail failed"
+      ansible.builtin.assert:
+        that:
+          - log_review_deferred_failures | default([]) | length == 0
+        fail_msg: "{{ log_review_deferred_failures | default([]) | ppzxc.log_review.log_review_deferred_message('보관본') }}"
+        quiet: true
+  always:
+    - name: "[RSD-007] Remove the temporary directory of the downloaded files"
+      ansible.builtin.file:
+        path: "{{ _log_review_resend_tmp.path }}"
+        state: absent
+      when: _log_review_resend_tmp.path is defined

@@ -6,3 +6,6 @@ collections:
     version: 4.8.1
   - name: ansible.posix
     version: 2.1.0
+  # 메일 발송(deliver 롤, community.general.mail)
+  - name: community.general
+    version: 14.0.1

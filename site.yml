@@ -2,7 +2,9 @@
 # ==============================================================================
 # Log Review Report — 전월 KST 달력 한 달의 OpenObserve 로그로 A4 HTML 보고서 한 부를 만든다 (docs/adr/0001)
 # ==============================================================================
-# 단계: ⓪ OpenBao 설정 읽기(log_review_openbao 블록이 있을 때만) ① 실행 준비(실행 ID·점검 기간·조회 목록·실행 디렉터리) → ② OpenObserve 조회(POST _search만) → ③ 보고서 모델·HTML
+# 단계: ⓪ OpenBao 설정 읽기(log_review_openbao 블록이 있을 때만) ① 실행 준비(실행 ID·점검 기간·조회 목록·실행 디렉터리)
+#       → ② OpenObserve 조회(POST _search만) → ③ 보고서 모델·HTML
+#       → ④ 전달(보관·정기 실행 포인터·별도 메일·보존 정리, log_review_s3·log_review_mail 블록이 있을 때만)
 # 호스트에는 접속하지 않는다. 모든 단계가 러너 localhost에서 돈다.
 #
 #   LOG_REVIEW_OPENOBSERVE_URL=... LOG_REVIEW_OPENOBSERVE_USERNAME=... LOG_REVIEW_OPENOBSERVE_PASSWORD=... \
@@ -42,3 +44,11 @@
   become: false
   roles:
     - role: ppzxc.log_review.report
+
+- name: Keep, mail and clean up the Log Review run
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  roles:
+    - role: ppzxc.log_review.deliver

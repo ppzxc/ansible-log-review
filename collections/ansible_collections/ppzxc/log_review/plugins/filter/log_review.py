@@ -14,10 +14,22 @@ DOCUMENTATION = """
 from typing import Any
 
 from ansible.errors import AnsibleFilterError
+from ansible_collections.ppzxc.log_review.plugins.module_utils import s3, summary
+from ansible_collections.ppzxc.log_review.plugins.module_utils.deferred import defer_failure, deferred_failure_message
+from ansible_collections.ppzxc.log_review.plugins.module_utils.mail import mail_outcome, resolve_mail_settings
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period, run_id
 from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import build_queries
 from ansible_collections.ppzxc.log_review.plugins.module_utils.results import normalize_results
+from ansible_collections.ppzxc.log_review.plugins.module_utils.retention import expired_runs
+
+
+def s3_target(block: Any, access_key: str, secret_key: str) -> Any:
+    return s3.resolve_target(block, access_key, secret_key)
+
+
+def s3_request(target: Any, method: str, key: str, query: Any, payload_sha256: Any, signed_at: str) -> Any:
+    return s3.s3_request(target, method, key, query, payload_sha256, signed_at=signed_at)
 
 
 def _wrap(fn: Any) -> Any:
@@ -39,4 +51,21 @@ class FilterModule:
             "log_review_queries": _wrap(build_queries),
             "log_review_results": _wrap(normalize_results),
             "log_review_model": _wrap(build_model),
+            "log_review_summary": _wrap(summary.run_summary),
+            "log_review_mail_document": _wrap(summary.mail_document),
+            "log_review_report_matches": _wrap(summary.report_matches),
+            "log_review_mail_settings": _wrap(resolve_mail_settings),
+            "log_review_mail_outcome": _wrap(mail_outcome),
+            "log_review_defer_failure": _wrap(defer_failure),
+            "log_review_deferred_message": _wrap(deferred_failure_message),
+            "log_review_expired_runs": _wrap(expired_runs),
+            "log_review_s3_target": _wrap(s3_target),
+            "log_review_s3_request": _wrap(s3_request),
+            "log_review_s3_prefix": _wrap(s3.storage_prefix),
+            "log_review_s3_prefix_of": _wrap(s3.prefix_for_run_id),
+            "log_review_s3_plan": _wrap(s3.upload_plan),
+            "log_review_s3_outcome": _wrap(s3.upload_outcome),
+            "log_review_s3_failure": _wrap(s3.storage_failure),
+            "log_review_s3_pointer": _wrap(s3.pointer_document),
+            "log_review_s3_pointer_key": _wrap(s3.pointer_key),
         }

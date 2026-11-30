@@ -1,6 +1,8 @@
 ---
 # 보고서(러너 localhost): 판정은 모두 엔진에 있다. 모델은 계정명·출발지를 담으므로 no_log다.
 # check 모드에서는 보고서를 만들지 않는다.
+# 모델·렌더 실패는 실행을 바로 멈추지 않는다: 사유(태스크 이름뿐)를 남기고 실패를 미룬다. deliver 롤이 첨부 없는 실패 사유
+# 메일을 보내고 마지막에 실행을 실패로 끝낸다(docs/spec/deliver.md). 실행 디렉터리는 그대로 남는다.
 - name: Build and render the Log Review Report
   when: not ansible_check_mode
   block:
@@ -55,3 +57,10 @@
         dest: "{{ log_review_run.dir }}/log-review-{{ log_review_run.run_id }}.html"
         mode: "0600"
       no_log: true
+  rescue:
+    - name: "[RPT-012] Record the report failure and defer it to the end of the run"
+      ansible.builtin.set_fact:
+        log_review_report_problem: "작성 중단: {{ ansible_failed_task.name }}"
+        log_review_deferred_failures: >-
+          {{ log_review_deferred_failures | default([])
+             | ppzxc.log_review.log_review_defer_failure('report', '작성 중단: ' ~ ansible_failed_task.name) }}
