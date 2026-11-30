@@ -166,7 +166,11 @@ def test_a_skipped_search_without_a_problem_is_a_failure_not_an_empty_result():
 
 
 def test_a_failed_query_fails_only_its_item_and_the_other_items_keep_their_status():
-    m = _model({"source_login_minutes": {"ok": False, "hits": [], "error": "HTTP 503"}})
+    reference = {"normal_sources": [{"address": "203.0.113.10", "name": "office"}]}
+    m = _model(
+        {"source_login_minutes": {"ok": False, "hits": [], "error": "HTTP 503"}},
+        settings={"sources": {"reference": reference}},
+    )
     assert _item(m, "part1.multi_source_login")["status_label"] == "조회 실패(HTTP 503)"
     assert _item(m, "part1.unauthorized_account")["status_label"] == "점검 불가(미구현)"
     assert len(m["part1"]) == 19 and len(m["part3"]) == 6

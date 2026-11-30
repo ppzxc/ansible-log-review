@@ -14,11 +14,13 @@ from typing import Any
 
 from ansible_collections.ppzxc.log_review.plugins.module_utils.common import REPORT_TIMEZONE, local_iso
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
+    AUTO,
     FAILED,
     FOOTNOTES,
     PART1,
     PART2,
     PART3,
+    PARTIAL,
     REFS,
     STATUS_LABELS,
     STATUS_MEANINGS,
@@ -120,6 +122,12 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
         "footnotes": footnotes,
         "status_legend": [{"key": s, "label": STATUS_LABELS[s], "meaning": STATUS_MEANINGS[s]} for s in STATUSES],
         "counts": [{"key": s, "label": STATUS_LABELS[s], "count": counts[s]} for s in STATUSES],
+        # 머리에 모아 찍는 판정 기준: 이번에 자동으로 판정한 항목만. 항목별 '기준' 행은 그대로 둔다.
+        "criteria": [
+            {"part": i["part"], "no": i["no"], "key": i["key"], "title": i["title"], "criterion": i["criterion"]}
+            for i in part1 + part2 + part3
+            if i["status"] in (AUTO, PARTIAL) and i["criterion"]
+        ],
         "part1": part1,
         "part2": part2,
         "part3": part3,
