@@ -26,6 +26,7 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
     STATUS_MEANINGS,
     STATUSES,
     UNAVAILABLE,
+    VERDICT_CHECK,
     ItemDef,
     result,
 )
@@ -33,6 +34,8 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.period import rev
 from ansible_collections.ppzxc.log_review.plugins.module_utils.queries import registry
 
 SCHEMA_VERSION = 1
+# 서명란 직책 기본값(점검자 → 정보보호관리자 → 정보보호책임자). ``log_review_signoff_roles``로 덮어쓴다.
+DEFAULT_SIGNOFF_ROLES = ("점검자", "정보보호관리자", "정보보호책임자(CISO)")
 TITLE = "Log Review Report (로그·보안정책 검토 결과)"
 
 JUDGES: dict[str, Callable[[dict[str, Any]], dict[str, Any]]] = registry("JUDGES")
@@ -107,6 +110,7 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
     for item in part1 + part2 + part3:
         item["refs"] = number(REFS.get(item["key"], []))
     footnotes = [{"n": n, "text": FOOTNOTES[k]} for k, n in sorted(numbers.items(), key=lambda kv: kv[1])]
+    roles = [str(r) for r in (meta.get("signoff_roles") or DEFAULT_SIGNOFF_ROLES)]
     hosts, devices = len(targets.get("hosts") or []), len(targets.get("devices") or [])
     return {
         "schema_version": SCHEMA_VERSION,
@@ -128,6 +132,28 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
             for i in part1 + part2 + part3
             if i["status"] in (AUTO, PARTIAL) and i["criterion"]
         ],
+        # 첫 장: 대시보드(상태 카드, 확인 필요 항목, 3부 상태, 점검하지 못한 1부 항목)와 서명란이 A4 한 장에 같이 들어간다.
+        "dashboard": {
+            "cards": [{"key": s, "label": STATUS_LABELS[s], "count": counts[s]} for s in STATUSES],
+            "attention": [
+                {"part": i["part"], "no": i["no"], "title": i["title"], "summary": " / ".join(i["summary_lines"])}
+                for i in part1 + part3
+                if i["verdict"] == VERDICT_CHECK
+            ],
+            "part3": [
+                {
+                    "no": i["no"],
+                    "title": i["title"],
+                    "status": i["status"],
+                    "status_label": i["status_label"],
+                    "verdict": i["verdict"],
+                }
+                for i in part3
+            ],
+            "unchecked_part1": [i["no"] for i in part1 if i["status"] in (UNAVAILABLE, FAILED)],
+        },
+        # 서명란은 직책만 있고 성명·서명·일자는 언제나 빈 칸이다(사람 이름을 넣지 않는다).
+        "signoff": [{"role": r, "name": "", "signature": "", "date": ""} for r in roles],
         "part1": part1,
         "part2": part2,
         "part3": part3,
