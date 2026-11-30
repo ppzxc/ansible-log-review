@@ -114,11 +114,11 @@
     <table class="rows keep">
       <thead><tr><th style="width:14mm">부·번호</th><th style="width:60mm">항목</th><th>요약</th></tr></thead>
       <tbody>
-{%- for a in m.dashboard.attention[:8] %}
-        <tr><td class="n">{{ a.part }}부 {{ a.no }}</td><td>{{ a.title | e }}</td><td class="small">{{ a.summary | truncate(100, True, '…') | e }}</td></tr>
+{%- for a in m.dashboard.attention[:m.dashboard.attention_limit] %}
+        <tr><td class="n">{{ a.part }}부 {{ a.no }}</td><td>{{ a.title | e }}</td><td class="small">{{ a.summary | truncate(m.dashboard.summary_limit, True, '…') | e }}</td></tr>
 {%- endfor %}
-{%- if m.dashboard.attention | length > 8 %}
-        <tr><td colspan="3" class="mute">외 {{ m.dashboard.attention | length - 8 }}건은 본문을 본다</td></tr>
+{%- if m.dashboard.attention | length > m.dashboard.attention_limit %}
+        <tr><td colspan="3" class="mute">외 {{ m.dashboard.attention | length - m.dashboard.attention_limit }}건은 본문을 본다</td></tr>
 {%- elif not m.dashboard.attention %}
         <tr><td colspan="3" class="mute">없음</td></tr>
 {%- endif %}
@@ -144,7 +144,7 @@
       <tr>{% for a in m.signoff %}<td class="sign-date" data-label="일자">{{ a.date | e }}</td>{% endfor %}</tr>
     </tbody>
   </table>
-  <p class="foot">자동 판정은 초안이다. 최종 판정·점검자 소견·조치 내역은 점검자가 쓰고, 이 쪽에서 점검자 → 정보보호관리자 → 정보보호책임자(CISO) 순으로 서명한다. 점검할 수 없는 항목은 빼지 않고 "점검 불가"와 사유로, 조회가 실패한 항목은 "조회 실패"로 남긴다.</p>
+  <p class="foot">자동 판정은 초안이다. 최종 판정·점검자 소견·조치 내역은 점검자가 쓰고, 이 쪽에서 {{ m.signoff | map(attribute='role') | map('e') | join(' → ') }} 순으로 서명한다. 점검할 수 없는 항목은 빼지 않고 "점검 불가"와 사유로, 조회가 실패한 항목은 "조회 실패"로 남긴다.</p>
 </section>
 <div class="pb"></div>
   <section class="guide keep">

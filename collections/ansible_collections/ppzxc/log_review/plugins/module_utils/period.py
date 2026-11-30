@@ -46,7 +46,7 @@ def review_period(started_at: str, tz_name: str | None = REPORT_TIMEZONE) -> dic
     prev = end - timedelta(days=1)
     start = datetime(prev.year, prev.month, 1, tzinfo=zone)
     name = tz_name or REPORT_TIMEZONE
-    label_tz = "KST" if name == "Asia/Seoul" else name
+    label_tz = "KST" if name == REPORT_TIMEZONE else name
     first, last = start.strftime("%Y-%m-%d 00:00"), prev.strftime("%Y-%m-%d 24:00")
     return {
         "month": start.strftime("%Y-%m"),
