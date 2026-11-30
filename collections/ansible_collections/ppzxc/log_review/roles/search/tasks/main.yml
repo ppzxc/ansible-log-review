@@ -1,0 +1,40 @@
+---
+# 조회(러너 localhost): 엔진이 만든 조회를 OpenObserve POST /api/<org>/_search로 그대로 보내고 응답을 그대로 넘긴다.
+# 호스트에는 접속하지 않는다. check 모드에서는 조회하지 않는다.
+- name: Search OpenObserve
+  when: not ansible_check_mode
+  block:
+    # 주소·계정을 정하지 못하면 부르지 않고 모든 항목이 그 사유로 '조회 실패'가 된다(값은 로그에 남기지 않는다).
+    - name: Check that the OpenObserve address and the search account are set
+      ansible.builtin.set_fact:
+        log_review_search_problem: >-
+          {{ '' if (log_review_openobserve_url | length > 0 and log_review_openobserve_username | length > 0
+                    and log_review_openobserve_password | length > 0)
+             else 'OpenObserve 주소·조회 계정 미설정' }}
+      no_log: true
+
+    # 조회는 이 태스크 하나이고 POST _search뿐이다. 실패는 상태 코드로 받는다(-1 = 연결 불가). 결과에는 계정명·출발지가
+    # 들어 있으므로 no_log다.
+    - name: "[SRC-001] Search OpenObserve for the review period (POST _search only)"
+      ansible.builtin.uri:
+        url: "{{ log_review_openobserve_url }}/api/{{ log_review_openobserve_org | urlencode }}/_search"
+        method: POST
+        url_username: "{{ log_review_openobserve_username }}"
+        url_password: "{{ log_review_openobserve_password }}"
+        force_basic_auth: true
+        body_format: json
+        body: "{{ item.body }}"
+        return_content: false
+        status_code: [-1, 200, 400, 401, 403, 404, 408, 429, 500, 502, 503, 504]
+        timeout: "{{ log_review_search_timeout | int }}"
+        validate_certs: "{{ log_review_validate_certs | bool }}"
+        ca_path: "{{ log_review_openobserve.ca_file | default(omit, true) }}"
+      loop: "{{ log_review_queries }}"
+      loop_control:
+        label: "{{ item.name }}"
+      register: log_review_search
+      changed_when: false
+      # 목록 밖 상태나 요청 전 실패도 값으로 받는다: 조회 실패는 그 항목만 '조회 실패'로 남고 보고서는 나온다.
+      failed_when: false
+      no_log: true
+      when: log_review_search_problem | length == 0

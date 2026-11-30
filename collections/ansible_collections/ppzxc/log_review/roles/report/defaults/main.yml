@@ -1,0 +1,45 @@
+---
+# 서명란 직책(점검자 → 정보보호관리자 → 정보보호책임자). 사람 이름은 넣지 않는다.
+log_review_signoff_roles:
+  - 점검자
+  - 정보보호관리자
+  - 정보보호책임자(CISO)
+# 1부 6·7·12번 기준 목록 문서(정상 접속 위치 등). 운영 값은 운영 인벤토리나 OpenBao 문서에 둔다.
+log_review_reference: null
+# 호스트별 OpenBao Endpoint 문서 주소 {관리번호: [주소]}. OpenBao 모드가 채운다(openbao 롤).
+log_review_asset_addresses: {}
+log_review_multi_source_window_seconds: 120
+log_review_multi_source_min_sources: 2
+# 1부 1~5번 판정 기준. 업무시간은 평일 start시~end시(정시, 끝 미포함) KST다.
+log_review_business_hours: {start: 8, end: 20}
+# 2번: 같은 계정·같은 호스트에서 window분 안에 threshold회 이상 실패.
+log_review_failure_threshold: 5
+log_review_failure_window_minutes: 10
+# 연도별 휴일 {"2026": ["2026-01-01", ...]}. 실제 값은 저장소에 두지 않는다: 운영 인벤토리 변수나 OpenBao 기준 목록 문서의 holidays에 둔다.
+# 점검하는 달의 연도가 없으면 보고서가 '공휴일 목록 없음'이라 적고(3·4번 일부 자동) 주말·야간만 판정한다. 빈 목록 []은 '공휴일 없음'이다.
+log_review_holidays: {}
+# 1부 13번(같은 계정의 짧은 시간 sudo 집중) 기준. docs/spec/devices.md
+log_review_command_burst:
+  threshold: 30
+  window_minutes: 2
+# 장비 관리자 로그인 판정 가능 범위(장비 종류별 항목 key: auto 또는 partial). 없는 칸은 점검 불가(파싱 없음)다. 원본 기본값.
+# 장비 목록은 인벤토리 그룹(log_review_fortigate·log_review_switches)에서, 장비 관리자 계정은 log_review_reference.device_admin_accounts에서 읽는다.
+log_review_device_parsing:
+  fortigate:
+    part1.unauthorized_account: auto
+    part1.login_failures: auto
+    part1.off_hours_login: auto
+    part1.off_hours_privilege: auto
+    part1.unauthorized_source: auto
+    part1.multi_source_login: auto
+  switch:
+    part1.login_failures: partial
+    part1.off_hours_privilege: partial
+# 3부 로그 관리 기준(원본 기본값). docs/spec/status.md
+# - retention_days: 저장소가 선언한 로그 종류별 보존 일수. 서버의 실제 값은 _search로 읽을 수 없어 점검자가 화면에서 대조한다.
+# - personal_info_system: 수집 대상에 개인정보처리시스템이 있으면 true(접속기록 2년 기준).
+# - time_sync_max_offset_ms: 시각 오차 기준(1초).
+log_review_log_management:
+  retention_days: {security_logs: 365, system_logs: 365, backup_logs: 365}
+  personal_info_system: false
+  time_sync_max_offset_ms: 1000

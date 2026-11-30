@@ -1,0 +1,4 @@
+---
+# 실제 진입점(site.yml)을 그대로 돌린다. OpenObserve 주소·계정은 provisioner.env의 환경 변수다.
+- name: Run the Log Review
+  ansible.builtin.import_playbook: ../../site.yml

@@ -1,0 +1,8 @@
+---
+# 이 보존 일수보다 오래된 실행 디렉터리를 정리한다(실패한 실행·요약이 없는 실행은 지우지 않는다). docs/spec/deliver.md
+log_review_output_retention_days: 90
+# log_review_s3 / log_review_mail 블록은 기본값을 두지 않는다: 블록이 있을 때만 그 백엔드를 쓴다(인벤토리 변수).
+# 키·비밀번호는 환경 변수 LOG_REVIEW_S3_ACCESS_KEY·LOG_REVIEW_S3_SECRET_KEY·LOG_REVIEW_SMTP_PASSWORD(·_USERNAME)로만 받는다.
+# 재발송(playbooks/resend_report.yml)이 보관본을 찾는 출력 루트. 값은 prepare 롤과 같다.
+log_review_output_root: "{{ lookup('ansible.builtin.env', 'LOG_REVIEW_OUTPUT_ROOT') | default(playbook_dir ~ '/output', true) }}"
+log_review_timezone: Asia/Seoul

@@ -1,0 +1,28 @@
+---
+# 보존 일수 정리: 출력 루트 바로 아래 lr-<시각> 디렉터리 중 보존 일수를 넘기고 실행 요약(run.json)이 있으며 실패 표지
+# (failed.json)가 없는 것만 지운다. 실패한 실행과 요약이 없는 실행, 이번 실행은 지우지 않는다(판정: log_review_expired_runs).
+- name: "[RET-001] Find the run directories and their markers under the output root"
+  ansible.builtin.find:
+    paths: "{{ log_review_run.dir | dirname }}"
+    file_type: directory
+    recurse: false
+    hidden: false
+  register: _log_review_run_dirs
+
+- name: "[RET-004] Find the summary and failed markers of those directories"
+  ansible.builtin.find:
+    paths: "{{ log_review_run.dir | dirname }}"
+    patterns: ["run.json", "failed.json"]
+    file_type: file
+    recurse: true
+    depth: 2
+  register: _log_review_run_markers
+
+- name: "[RET-002] Remove the run directories older than the retention days"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: absent
+  loop: >-
+    {{ _log_review_run_dirs.files | default([])
+       | ppzxc.log_review.log_review_expired_runs(_log_review_run_markers.files | default([]), log_review_run.started_at,
+                                                  log_review_output_retention_days | int, log_review_run.dir) }}

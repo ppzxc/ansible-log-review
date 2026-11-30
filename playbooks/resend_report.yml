@@ -1,0 +1,28 @@
+---
+# ==============================================================================
+# Log Review Report 재발송 — 보관된 실행의 보고서를 같은 메일로 다시 보낸다(보고서를 다시 만들지 않는다)
+# ==============================================================================
+# 메일만 실패했을 때 쓴다. 실행 ID로 보관본(S3 설정이 있으면 버킷, 없으면 로컬 출력 루트)을 읽고, 보고서 SHA-256이
+# 실행 요약의 기록과 같을 때만 보낸다. OpenObserve는 부르지 않는다.
+#
+#   LOG_REVIEW_SMTP_PASSWORD=... uv run ansible-playbook playbooks/resend_report.yml -e log_review_resend_run_id=lr-20261031T220005Z
+# ==============================================================================
+
+- name: Read the settings from OpenBao (only when log_review_openbao is set)
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  roles:
+    - role: ppzxc.log_review.openbao
+
+- name: Mail the archived Log Review Report again
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  become: false
+  tasks:
+    - name: Resend
+      ansible.builtin.include_role:
+        name: ppzxc.log_review.deliver
+        tasks_from: resend.yml

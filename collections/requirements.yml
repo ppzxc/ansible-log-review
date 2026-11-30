@@ -1,0 +1,11 @@
+---
+# 이 프로젝트가 쓰는 외부 컬렉션. 설치: `uv run ansible-galaxy collection install -r collections/requirements.yml -p collections`
+collections:
+  # molecule docker 드라이버(테스트 전용)
+  - name: community.docker
+    version: 4.8.1
+  - name: ansible.posix
+    version: 2.1.0
+  # 메일 발송(deliver 롤, community.general.mail)
+  - name: community.general
+    version: 14.0.1

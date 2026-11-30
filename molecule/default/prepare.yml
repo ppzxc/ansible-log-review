@@ -1,0 +1,32 @@
+---
+# 러너에서 가짜 OpenObserve를 띄운다(받은 요청은 임시 디렉터리의 requests.log에 쌓인다).
+- name: Start the fake OpenObserve on the runner
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _eph: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}"
+  tasks:
+    - name: Start the fake OpenObserve
+      ansible.builtin.command:
+        argv:
+          - python3
+          - "{{ playbook_dir }}/files/fake_openobserve.py"
+          - "18123"
+          - "{{ _eph }}/requests.log"
+      async: 600
+      poll: 0
+      changed_when: true
+      register: _fake
+
+    - name: Wait until the fake OpenObserve accepts connections
+      ansible.builtin.wait_for:
+        host: 127.0.0.1
+        port: 18123
+        timeout: 20
+
+    - name: Remember the fake OpenObserve job
+      ansible.builtin.copy:
+        content: "{{ _fake.ansible_job_id }}"
+        dest: "{{ _eph }}/fake.job"
+        mode: "0600"

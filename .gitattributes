@@ -1,0 +1,2 @@
+# 체크아웃 환경(core.autocrlf)과 무관하게 LF로 둔다: sh 스크립트·raw probe가 CRLF면 대상 호스트에서 깨진다.
+* text=auto eol=lf

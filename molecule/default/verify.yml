@@ -1,0 +1,48 @@
+---
+# 러너 쪽 출력 디렉터리와 가짜 OpenObserve가 받은 요청을 검사한다.
+- name: Verify the run directory and the OpenObserve calls
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars:
+    _eph: "{{ lookup('ansible.builtin.env', 'MOLECULE_EPHEMERAL_DIRECTORY') }}"
+    _run_id: lr-20261031T220005Z
+    _report_path: "{{ _eph }}/output/{{ _run_id }}/log-review-{{ _run_id }}.html"
+  tasks:
+    - name: Read the received requests
+      ansible.builtin.slurp:
+        src: "{{ _eph }}/requests.log"
+      register: _requests
+
+    - name: Read the report
+      ansible.builtin.slurp:
+        src: "{{ _report_path }}"
+      register: _report
+
+    - name: "[VERIFY-SRC-002] Verify OpenObserve got POST /api/<org>/_search only"
+      vars:
+        _lines: "{{ (_requests.content | b64decode).splitlines() }}"
+      ansible.builtin.assert:
+        that:
+          - _lines | length > 0
+          - _lines | unique == ['POST /api/e2e/_search']
+        fail_msg: "받은 요청: {{ _lines | unique }}"
+
+    - name: "[VERIFY-RUN-004] Verify the run directory is named by the run ID and holds one report"
+      ansible.builtin.stat:
+        path: "{{ _report_path }}"
+      register: _stat
+      failed_when: not _stat.stat.exists or _stat.stat.mode != '0600'
+
+    - name: "[VERIFY-RPT-002] Verify the report covers the previous month and has the first sheet and no approval block"
+      vars:
+        _html: "{{ _report.content | b64decode }}"
+      ansible.builtin.assert:
+        that:
+          - "'2026-10-01 00:00 ~ 2026-10-31 24:00 (KST)' in _html"
+          - "'class=\"dash\"' in _html"
+          - "_html.count('class=\"sign\"') == 1"
+          - "'class=\"approval' not in _html"
+          - "'molecule-fixture-only' not in _html"
+          - "'data-no=\"12\"' in _html"
+          - "'192.0.2.77' in _html"

@@ -1,0 +1,44 @@
+---
+# E2E(플레이북 경계): Log Review는 호스트에 접속하지 않고 러너 localhost에서만 돈다. molecule 플랫폼 컨테이너 한 대는 시나리오
+# 생명주기를 위한 것이고, 가짜 OpenObserve는 러너에서 뜬다(prepare). verify가 러너 쪽 출력 디렉터리와 받은 요청을 검사한다.
+#   uv run --all-groups molecule test
+dependency:
+  # 외부 컬렉션은 collections/requirements.yml로 미리 설치한다(CI·로컬 공통).
+  name: galaxy
+  enabled: false
+driver:
+  name: docker
+platforms:
+  - name: lr-runner
+    image: docker.io/library/alpine:3.20
+    pre_build_image: true
+    command: sleep infinity
+provisioner:
+  name: ansible
+  env:
+    # molecule이 만드는 임시 ansible.cfg는 저장소의 ansible.cfg를 상속하지 않는다.
+    ANSIBLE_COLLECTIONS_PATH: "${MOLECULE_PROJECT_DIRECTORY}/collections"
+    LOG_REVIEW_OUTPUT_ROOT: "${MOLECULE_EPHEMERAL_DIRECTORY}/output"
+    LOG_REVIEW_OPENOBSERVE_URL: "http://127.0.0.1:18123"
+    LOG_REVIEW_OPENOBSERVE_ORG: e2e
+    LOG_REVIEW_OPENOBSERVE_USERNAME: molecule-reader
+    LOG_REVIEW_OPENOBSERVE_PASSWORD: molecule-fixture-only
+  inventory:
+    group_vars:
+      all:
+        log_review_run_kind: scheduled
+        log_review_now: "2026-10-31T22:00:05Z"
+        log_review_reference:
+          normal_sources:
+            - {address: 203.0.113.10, name: office}
+scenario:
+  # idempotence는 뺀다: 실행마다 새 실행 디렉터리를 쓰는 것이 이 플레이북의 정상 동작이다.
+  test_sequence:
+    - destroy
+    - create
+    - prepare
+    - converge
+    - verify
+    - destroy
+verifier:
+  name: ansible
