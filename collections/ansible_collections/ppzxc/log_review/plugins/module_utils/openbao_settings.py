@@ -17,6 +17,7 @@ CONFIG_DOC = "inventory/config/log_review"
 MAIL_DOC = "inventory/config/host_audit"
 
 ADDRESS = re.compile(r"^[0-9A-Fa-f:.]+(/[0-9]{1,3})?\Z")
+ASSET_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]*\Z")
 DEVICE = re.compile(r"^ns[0-9]+\Z")
 # 스키마 schemas/openbao/inventory/config/log_review.schema.json과 같다(tests가 jsonschema와 맞춰 본다).
 ADDRESS_LISTS = {  # 키 -> (주소 항목의 다른 키, 필수 여부)
@@ -86,8 +87,24 @@ def _need(reader: Reader, doc: str, keys: tuple[str, ...]) -> dict[str, Any]:
     return dict(data)
 
 
-def load_settings(reader: Reader) -> dict[str, Any]:
-    """세 가지 설정을 읽는다: ``openobserve``(url, org, ca_file, username, password), ``reference``, ``mail_recipients``."""
+def asset_addresses(reader: Reader, hosts: list[str]) -> dict[str, list[str]]:
+    """대상 호스트의 Endpoint 문서(``inventory/assets/<이름>/endpoints``)에서 주소를 읽는다. 읽기만 하고 접속하지 않는다.
+
+    Endpoint 문서가 없는 호스트(404)는 주소가 없을 뿐이다. 읽기 거부·연결 오류는 ``OpenBaoError``로 끝낸다.
+    """
+    out: dict[str, list[str]] = {}
+    for host in hosts:
+        if not ASSET_NAME.match(str(host)):
+            raise OpenBaoError("Asset 이름 형식이 맞지 않습니다(문서 경로로 쓸 수 없음)")
+        endpoints = reader.read(f"inventory/assets/{host}/endpoints", required=False)
+        found = [str(e["address"]) for e in endpoints.values() if isinstance(e, dict) and _text(e.get("address"))]
+        if found:
+            out[str(host)] = found
+    return out
+
+
+def load_settings(reader: Reader, hosts: list[str] | None = None) -> dict[str, Any]:
+    """설정을 읽는다: ``openobserve``(url, org, ca_file, username, password), ``reference``, ``mail_recipients``, ``asset_addresses``."""
     service = _need(reader, SERVICE_DOC, ("url",))
     account = _need(reader, ACCOUNT_DOC, ("username", "password"))
     reference = reader.read(CONFIG_DOC)
@@ -102,4 +119,5 @@ def load_settings(reader: Reader) -> dict[str, Any]:
         "openobserve": {**openobserve, "username": account["username"], "password": account["password"]},
         "reference": reference,
         "mail_recipients": mail,
+        "asset_addresses": asset_addresses(reader, hosts or []),
     }

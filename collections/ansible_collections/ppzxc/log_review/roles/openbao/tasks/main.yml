@@ -7,7 +7,11 @@
   block:
     - name: "[BAO-001] Read the Log Review settings from OpenBao (AppRole from the environment)"
       ansible.builtin.set_fact:
-        _log_review_bao: "{{ lookup('ppzxc.log_review.openbao_settings', config=log_review_openbao) }}"
+        _log_review_bao: "{{ lookup('ppzxc.log_review.openbao_settings', config=log_review_openbao, hosts=_targets) }}"
+      vars:
+        _targets: >-
+          {{ (groups['log_review_hosts'] | default([])) + (groups['log_review_fortigate'] | default([]))
+             + (groups['log_review_switches'] | default([])) }}
       no_log: true
 
     - name: "[BAO-002] Apply the OpenBao settings to the run"
@@ -17,5 +21,6 @@
         log_review_openobserve_password: "{{ _log_review_bao.openobserve.password }}"
         log_review_reference: "{{ _log_review_bao.reference }}"
         log_review_mail_recipients: "{{ _log_review_bao.mail_recipients }}"
+        log_review_asset_addresses: "{{ _log_review_bao.asset_addresses }}"
         _log_review_bao: null
       no_log: true

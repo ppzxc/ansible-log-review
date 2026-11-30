@@ -42,7 +42,11 @@ FOOTNOTES = {
     "location": "접속 위치: 로그인이 들어온 출발지 IP. 허용 목록은 IP 또는 IP 대역(CIDR)으로 적는다.",
 }
 # 항목 키 → 각주 키(본문 순서). 항목의 '점검 방법' 끝에 [번호]로 붙는다.
-REFS = {"part1.multi_source_login": ["logs", "location"]}
+REFS = {
+    "part1.relogin_from_managed_host": ["logs", "location"],
+    "part1.unauthorized_source": ["logs", "location"],
+    "part1.multi_source_login": ["logs", "location"],
+}
 
 
 @dataclass(frozen=True)
@@ -124,8 +128,20 @@ PART1 = (
         4, "part1.off_hours_privilege", "출근시간 전, 퇴근시간 후, 새벽시간, 휴무일 등 업무시간 외 권한변경한 경우"
     ),
     ItemDef(5, "part1.absentee_login", "휴직자 또는 휴가자 등의 접속한 행위"),
-    ItemDef(6, "part1.relogin_from_managed_host", "로그인 후에 다른 시스템으로 재 로그인 시도한 경우"),
-    ItemDef(7, "part1.unauthorized_source", "인가되지 않은 단말기 또는 지역/IP에서 접속한 행위"),
+    ItemDef(
+        6,
+        "part1.relogin_from_managed_host",
+        "로그인 후에 다른 시스템으로 재 로그인 시도한 경우",
+        method="서버 sshd 로그인 성공 중 접속 위치가 관리 서버 주소(인벤토리 계산 + 작업 설정 문서의 내부 주소 대응)인 것",
+        criterion="다른 관리 호스트에서 온 로그인 성공이 있으면 확인 필요",
+    ),
+    ItemDef(
+        7,
+        "part1.unauthorized_source",
+        "인가되지 않은 단말기 또는 지역/IP에서 접속한 행위",
+        method="서버 sshd 로그인 성공의 접속 위치를 작업 설정 문서의 허용된 접속 위치(IP) 목록과 대조",
+        criterion="허용된 접속 위치(IP) 목록 밖(관리 서버 주소 제외)에서 온 로그인 성공이 있으면 확인 필요",
+    ),
     _not_collected(8, "part1.specific_record_lookup", "특정 정보에 대해 조회한 행위"),
     _not_collected(9, "part1.excessive_lookup", "개인정보를 과다 조회한 행위"),
     _not_collected(10, "part1.lookup_surge", "개인정보 조회가 급증한 경우"),
