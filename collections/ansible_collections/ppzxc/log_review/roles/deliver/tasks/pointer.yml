@@ -1,0 +1,15 @@
+---
+# 정기 실행 포인터(S3 설정이 없을 때): 출력 루트의 pointer/<run_id>.json. 이름이 lr-로 시작하지 않아 보존 정리가 건드리지 않는다.
+# S3 설정이 있으면 s3.yml이 버킷에 올린다(STO-005). 수시 실행과 보고서를 못 만든 실행은 이 파일이 호출되지 않는다.
+- name: "[STO-011] Create the local pointer directory"
+  ansible.builtin.file:
+    path: "{{ log_review_run.dir | dirname }}/pointer"
+    state: directory
+    mode: "0700"
+
+- name: "[STO-007] Write the local pointer of a scheduled run"
+  ansible.builtin.copy:
+    content: "{{ log_review_summary | ppzxc.log_review.log_review_s3_pointer(log_review_run.run_id ~ '/') | to_nice_json }}"
+    dest: "{{ log_review_run.dir | dirname }}/{{ log_review_run.run_id | ppzxc.log_review.log_review_s3_pointer_key }}"
+    mode: "0600"
+  no_log: true

@@ -1,0 +1,82 @@
+---
+# ==============================================================================
+# 전달 (러너 localhost 전용) — docs/spec/deliver.md, storage.md, mail.md
+# ==============================================================================
+# 보관(로컬 기본, log_review_s3 블록이 있으면 S3), 정기 실행 포인터, 별도 메일(log_review_mail 블록), 보존 일수 정리.
+# 블록이 없는 백엔드는 건너뛰고 실패로 치지 않는다. check 모드는 아무것도 하지 않는다.
+#
+# 미룬 실패(deferred failure): 백엔드 단계는 실패해도 멈추지 않고 사유를 log_review_deferred_failures([{stage, reason}],
+# localhost 사실)에 더한다 — filter ppzxc.log_review.log_review_defer_failure(stage, reason). 보고서는 늘 로컬에 남고,
+# 이 파일의 마지막 태스크(DLV-001)가 모든 단계를 마친 뒤 목록 전체를 한 번에 판정한다.
+# log_review_deferred_failures는 -e로 주지 않는다(extra vars는 set_fact보다 우선이라 실패가 사라진다).
+# ------------------------------------------------------------------------------
+- name: Deliver the run
+  when: not ansible_check_mode
+  block:
+    - name: "[DLV-009] Find the report file of this run"
+      ansible.builtin.stat:
+        path: "{{ log_review_run.dir }}/log-review-{{ log_review_run.run_id }}.html"
+        checksum_algorithm: sha256
+        get_mime: false
+      register: _log_review_report_stat
+      when: log_review_report_problem is not defined
+
+    - name: "[DLV-002] Record the run summary in the run directory"
+      vars:
+        _report: >-
+          {{ {'file_name': 'log-review-' ~ log_review_run.run_id ~ '.html',
+              'sha256': _log_review_report_stat.stat.checksum, 'size': _log_review_report_stat.stat.size}
+             if _log_review_report_stat.stat is defined and _log_review_report_stat.stat.exists | default(false) else none }}
+      ansible.builtin.copy:
+        content: >-
+          {{ (log_review_model | default(none)
+              | ppzxc.log_review.log_review_summary(
+                  {'run_id': log_review_run.run_id, 'run_kind': log_review_run.kind, 'started_at': log_review_run.started_at},
+                  _report, log_review_report_problem | default('')))
+             | to_nice_json }}
+        dest: "{{ log_review_run.dir }}/run.json"
+        mode: "0600"
+      no_log: true
+
+    - name: Fix the archive location text and read the run summary back
+      ansible.builtin.set_fact:
+        _log_review_archive: >-
+          {{ ('S3 ' ~ log_review_s3.bucket ~ '/' ~ (log_review_run | ppzxc.log_review.log_review_s3_prefix(log_review_run.timezone)))
+             if log_review_s3 is defined else ('로컬 출력 루트의 ' ~ log_review_run.run_id ~ '/') }}
+        log_review_summary: "{{ lookup('ansible.builtin.file', log_review_run.dir ~ '/run.json') | from_json }}"
+
+    - name: Keep the run in S3
+      ansible.builtin.include_tasks: s3.yml
+      when: log_review_s3 is defined
+
+    - name: Keep the pointer of a scheduled run locally
+      ansible.builtin.include_tasks: pointer.yml
+      when:
+        - log_review_s3 is not defined
+        - log_review_run.kind == 'scheduled'
+        - log_review_report_problem is not defined
+
+    - name: Mail the report
+      ansible.builtin.include_tasks: mail.yml
+      vars:
+        _log_review_attachment: "{{ log_review_run.dir }}/log-review-{{ log_review_run.run_id }}.html"
+      when: log_review_mail is defined
+
+    - name: "[DLV-003] Mark the directory of a failed run so cleanup never removes it"
+      ansible.builtin.copy:
+        content: "{{ log_review_deferred_failures | to_nice_json }}"
+        dest: "{{ log_review_run.dir }}/failed.json"
+        mode: "0600"
+      when: log_review_deferred_failures | default([]) | length > 0
+
+    - name: Remove the old run directories
+      ansible.builtin.include_tasks: cleanup.yml
+
+- name: "[DLV-001] Fail the run when a configured backend failed"
+  ansible.builtin.assert:
+    that:
+      - log_review_deferred_failures | default([]) | length == 0
+    fail_msg: >-
+      {{ log_review_deferred_failures | default([]) | ppzxc.log_review.log_review_deferred_message(log_review_run.dir) }}
+    success_msg: "설정된 백엔드 단계 모두 성공(또는 설정 없음)"
+    quiet: true

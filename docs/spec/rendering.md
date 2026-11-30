@@ -17,6 +17,7 @@
 |---|---|---|---|
 | `RPT-001` | `Build the Log Review Report model` | 러너 | `no_log` |
 | `RPT-002` | `Render the Log Review Report A4 HTML` | 러너 | `no_log`, 모드 `0600` |
+| `RPT-012` | `Record the report failure and defer it to the end of the run` | 러너 | 모델·렌더 실패의 `rescue`: 사유(태스크 이름)를 남기고 실패를 미룬다([deliver.md](deliver.md)) |
 
 ## 규칙
 

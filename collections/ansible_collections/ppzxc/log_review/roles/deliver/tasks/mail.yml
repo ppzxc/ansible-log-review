@@ -1,0 +1,85 @@
+---
+# ==============================================================================
+# 별도 메일 (러너 localhost 전용) — docs/spec/mail.md
+# ==============================================================================
+# log_review_mail 블록이 있을 때만 include된다. 메일 한 통에 보고서 한 부를 첨부한다. 보고서를 못 만들었으면 첨부 없이 실패 사유를 보낸다.
+# 입력 사실: log_review_summary(실행 요약), _log_review_archive(보관 위치 문구), _log_review_attachment(첨부 파일 경로, 없으면 빈 값).
+# 받는 사람은 블록의 to, 없으면 OpenBao 모드가 읽은 log_review_mail_recipients다(점검자·결재자 설정 문서). 그 밖의 주소는 쓰지 않는다.
+# SMTP 비밀번호는 환경 변수 LOG_REVIEW_SMTP_PASSWORD로만 받는다(사용자 이름: 블록 username 또는 LOG_REVIEW_SMTP_USERNAME).
+# 주소는 개인정보라 설정·주소를 만지는 태스크는 모두 no_log다. 수신자마다 따로 보낸다(서로의 주소를 보지 않게, 일부 거부를 실패로 보게).
+# 이 파일은 실행을 멈추지 않는다: 실패는 미룬 실패로 남기고 DLV-001이 판정한다.
+# ------------------------------------------------------------------------------
+- name: "[MAI-001] Resolve the mail settings from the log_review_mail block and the OpenBao recipients"
+  ansible.builtin.set_fact:
+    _log_review_mail_settings: "{{ _settings }}"
+  vars:
+    _from_bao: "{{ {'to': log_review_mail_recipients} if log_review_mail_recipients | default([]) else {} }}"
+    _settings: >-
+      {{ ((_from_bao | combine(log_review_mail)) if log_review_mail is mapping else log_review_mail)
+         | ppzxc.log_review.log_review_mail_settings(
+           lookup('ansible.builtin.env', 'LOG_REVIEW_SMTP_USERNAME'),
+           lookup('ansible.builtin.env', 'LOG_REVIEW_SMTP_PASSWORD') | length > 0) }}
+  no_log: true
+
+- name: "[MAI-002] Build the mail document from the run summary"
+  ansible.builtin.set_fact:
+    log_review_mail_doc: "{{ log_review_summary | ppzxc.log_review.log_review_mail_document(_log_review_archive) }}"
+
+- name: Send the report mail
+  when: _log_review_mail_settings.problems | length == 0
+  block:
+    - name: "[MAI-003] Send the summary and the report to each recipient"
+      community.general.mail:
+        host: "{{ _log_review_mail_settings.host }}"
+        port: "{{ _log_review_mail_settings.port | int }}"
+        secure: "{{ _log_review_mail_settings.secure }}"
+        timeout: "{{ _log_review_mail_settings.timeout | int }}"
+        ehlohost: "{{ _log_review_mail_settings.ehlohost | default(omit, true) }}"
+        username: "{{ _log_review_mail_settings.username | default(omit, true) }}"
+        password: >-
+          {{ (lookup('ansible.builtin.env', 'LOG_REVIEW_SMTP_PASSWORD')
+              if _log_review_mail_settings.username | length > 0 else '') | default(omit, true) }}
+        sender: "{{ _log_review_mail_settings.from_header }}"
+        to: ["{{ item }}"]
+        subject: "{{ log_review_mail_doc.subject }}"
+        body: "{{ lookup('ansible.builtin.template', 'mail_body.html.j2') }}"
+        subtype: html
+        charset: utf-8
+        attach: "{{ [_log_review_attachment] if log_review_mail_doc.attach and _log_review_attachment | default('') else [] }}"
+        headers: >-
+          {{ ['X-Log-Review-Run-Id=' ~ log_review_mail_doc.run_id]
+             + (['X-Log-Review-SHA256=' ~ log_review_mail_doc.report.sha256] if log_review_mail_doc.report else []) }}
+      loop: "{{ _log_review_mail_settings.to }}"
+      loop_control:
+        index_var: _log_review_mail_idx
+        label: "수신자 {{ _log_review_mail_idx + 1 }}"
+      register: _log_review_mail_send
+      failed_when: false
+      no_log: true
+
+# 사유에는 주소·SMTP 서버 이름이 없다(mail_outcome이 가린 문구, 설정 문제는 키 이름·건수만).
+- name: "[MAI-004] Judge the mail outcome without any address and defer a failure to the end of the run"
+  ansible.builtin.set_fact:
+    log_review_mail_outcome:
+      sent: "{{ _problems | length == 0 and _judged.sent }}"
+      error: "{{ _reason }}"
+      recipients: "{{ _log_review_mail_settings.to | default([]) | length }}"
+    log_review_deferred_failures: >-
+      {{ (log_review_deferred_failures | default([]) | ppzxc.log_review.log_review_defer_failure('mail', _reason))
+         if _reason | length > 0 else log_review_deferred_failures | default([]) }}
+  vars:
+    _problems: "{{ _log_review_mail_settings.problems }}"
+    _addresses: >-
+      {{ (_log_review_mail_settings.to | default([]))
+         + [_log_review_mail_settings.sender | default(''), _log_review_mail_settings.sender_name | default(''),
+            _log_review_mail_settings.host | default('')] }}
+    _judged: "{{ _log_review_mail_send | default({'skipped': true}) | ppzxc.log_review.log_review_mail_outcome(_addresses) }}"
+    _reason: >-
+      {{ ('보내지 않음 — ' ~ (_problems | join('; '))) if _problems | length > 0 else _judged.error }}
+  no_log: true
+
+- name: "[MAI-005] Show the mail outcome (counts only)"
+  ansible.builtin.debug:
+    msg: >-
+      {{ ('메일 보냄 — 수신 ' ~ log_review_mail_outcome.recipients ~ '명, 첨부 ' ~ (1 if log_review_mail_doc.attach else 0) ~ '개')
+         if log_review_mail_outcome.sent | bool else ('메일 실패 — ' ~ log_review_mail_outcome.error) }}
