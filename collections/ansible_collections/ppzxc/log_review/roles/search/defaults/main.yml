@@ -1,0 +1,12 @@
+---
+# OpenObserve 설정 블록(선택, 비밀 아님): url, org, ca_file. 없으면 환경 변수 값을 쓴다.
+log_review_openobserve: {}
+log_review_search_timeout: 120
+log_review_validate_certs: true
+# 조회 전용 계정과 주소는 환경 변수로만 받는다.
+log_review_openobserve_url: >-
+  {{ log_review_openobserve.url | default(lookup('ansible.builtin.env', 'LOG_REVIEW_OPENOBSERVE_URL'), true) | regex_replace('/+$', '') }}
+log_review_openobserve_org: >-
+  {{ log_review_openobserve.org | default(lookup('ansible.builtin.env', 'LOG_REVIEW_OPENOBSERVE_ORG'), true) | default('default', true) }}
+log_review_openobserve_username: "{{ lookup('ansible.builtin.env', 'LOG_REVIEW_OPENOBSERVE_USERNAME') }}"
+log_review_openobserve_password: "{{ lookup('ansible.builtin.env', 'LOG_REVIEW_OPENOBSERVE_PASSWORD') }}"

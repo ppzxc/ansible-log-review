@@ -1,0 +1,48 @@
+---
+# 보고서(러너 localhost): 판정은 모두 엔진에 있다. 모델은 계정명·출발지를 담으므로 no_log다.
+# check 모드에서는 보고서를 만들지 않는다.
+- name: Build and render the Log Review Report
+  when: not ansible_check_mode
+  block:
+    - name: "[RPT-001] Build the Log Review Report model"
+      vars:
+        _results: >-
+          {{ log_review_search | default({'results': []})
+             | ppzxc.log_review.log_review_results(log_review_search_problem | default('')) }}
+        _managed: >-
+          {%- set d = {} -%}
+          {%- for h in groups['log_review_hosts'] | default([]) -%}
+          {%- if hostvars[h].ansible_host is defined -%}{%- set _ = d.update({hostvars[h].ansible_host: h}) -%}{%- endif -%}
+          {%- endfor -%}
+          {{ d }}
+      ansible.builtin.set_fact:
+        log_review_model: >-
+          {{ _results | ppzxc.log_review.log_review_model({
+               'run_id': log_review_run.run_id,
+               'run_kind': log_review_run.kind,
+               'started_at': log_review_run.started_at,
+               'generated_at': now(utc=true).strftime('%Y-%m-%dT%H:%M:%SZ'),
+               'timezone': log_review_run.timezone,
+               'period': log_review_period,
+               'signoff_roles': log_review_signoff_roles,
+               'settings': {
+                 'collection_targets': {
+                   'hosts': groups['log_review_hosts'] | default([]),
+                   'devices': (groups['log_review_fortigate'] | default([])) + (groups['log_review_switches'] | default([])),
+                 },
+                 'sources': {
+                   'reference': log_review_reference,
+                   'managed_addresses': _managed,
+                   'window_seconds': log_review_multi_source_window_seconds | int,
+                   'min_sources': log_review_multi_source_min_sources | int,
+                 },
+               },
+             }) }}
+      no_log: true
+
+    - name: "[RPT-002] Render the Log Review Report A4 HTML"
+      ansible.builtin.template:
+        src: report.html.j2
+        dest: "{{ log_review_run.dir }}/log-review-{{ log_review_run.run_id }}.html"
+        mode: "0600"
+      no_log: true

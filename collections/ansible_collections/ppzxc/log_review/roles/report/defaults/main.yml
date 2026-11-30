@@ -1,0 +1,10 @@
+---
+# 서명란 직책(점검자 → 정보보호관리자 → 정보보호책임자). 사람 이름은 넣지 않는다.
+log_review_signoff_roles:
+  - 점검자
+  - 정보보호관리자
+  - 정보보호책임자(CISO)
+# 1부 6·7·12번 기준 목록 문서(정상 접속 위치 등). 운영 값은 운영 인벤토리나 OpenBao 문서에 둔다.
+log_review_reference: null
+log_review_multi_source_window_seconds: 120
+log_review_multi_source_min_sources: 2

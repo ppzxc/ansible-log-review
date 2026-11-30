@@ -42,12 +42,14 @@ def _model(minutes=None, signoff_roles=None):
 # ------------------------------------------------------------------ 모델
 
 
+@pytest.mark.spec("RPT-006")
 def test_the_signoff_has_three_default_roles_and_every_blank_is_empty():
     sign = _model()["signoff"]
     assert [s["role"] for s in sign] == DEFAULT_ROLES
     assert all(s["name"] == s["signature"] == s["date"] == "" for s in sign)
 
 
+@pytest.mark.spec("RPT-007")
 def test_the_signoff_roles_can_be_overridden_by_setting():
     assert [s["role"] for s in _model(signoff_roles=["A", "B"])["signoff"]] == ["A", "B"]
 
@@ -122,6 +124,7 @@ def page(rendered):
     return p
 
 
+@pytest.mark.spec("RPT-007")
 def test_the_dashboard_and_the_signoff_are_on_the_same_first_a4_sheet(page):
     assert page.first_page_children == {"dash", "sign"}
 
@@ -132,6 +135,7 @@ def test_the_first_sheet_is_closed_by_a_page_break_before_part_one(rendered):
     assert "1부 로그 검토" in rest and "1부 로그 검토" not in first
 
 
+@pytest.mark.spec("RPT-007")
 def test_there_is_no_approval_block_on_the_last_page(page, rendered):
     assert "approval" not in page.order
     assert rendered.rstrip().endswith("</html>")
@@ -148,6 +152,7 @@ def test_the_signoff_has_three_header_cells_with_blank_name_signature_and_date(r
         assert len(cells) == 3 and all(c.strip() == "" for c in cells), cls
 
 
+@pytest.mark.spec("RPT-006")
 def test_the_people_columns_of_every_item_are_empty_in_the_html(page):
     cells = [(c, t) for c, t in page.cells if c in ("final-verdict", "remarks", "action")]
     assert len(cells) == 3 * (19 + 9 + 6)

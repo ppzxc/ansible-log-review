@@ -57,6 +57,7 @@ def test_parts_two_and_three_are_in_the_model_as_skeletons():
     assert [i["no"] for i in m["part3"]] == list(range(1, 7))
 
 
+@pytest.mark.spec("RPT-010")
 def test_an_item_without_a_judge_is_unavailable_not_implemented_never_ok():
     m = _model()
     for key in ("part1.unauthorized_account", "part1.command_burst", "part3.retention"):
@@ -72,6 +73,7 @@ def test_items_that_need_application_records_say_so_every_month():
     assert not_collected == {8, 9, 10, 11, 14, 15, 16, 17, 18, 19}
 
 
+@pytest.mark.spec("RPT-008")
 def test_the_five_item_statuses_are_in_the_model_legend_and_counts():
     m = _model()
     labels = ["자동 점검", "일부 자동", "사람 대조", "점검 불가", "조회 실패"]
@@ -80,6 +82,7 @@ def test_the_five_item_statuses_are_in_the_model_legend_and_counts():
     assert sum(c["count"] for c in m["counts"]) == 19 + 9 + 6
 
 
+@pytest.mark.spec("RPT-006")
 def test_the_people_columns_are_always_empty():
     m = _model()
     for item in m["part1"] + m["part2"] + m["part3"]:
@@ -104,6 +107,7 @@ def test_every_item_key_is_unique_so_judge_modules_can_register_by_key():
 # ------------------------------------------------------------------ 조회 실패 격리
 
 
+@pytest.mark.spec("RPT-009")
 def test_a_judge_that_raises_marks_only_its_item_and_the_report_is_still_built(monkeypatch):
     def boom(ctx):
         raise KeyError("x")
@@ -150,6 +154,7 @@ def test_uri_results_become_ok_or_failed_per_query_with_status_only_reasons():
     assert out["e"]["error"] == "응답 형식 오류"
 
 
+@pytest.mark.spec("RPT-009")
 def test_a_result_that_reaches_the_requested_size_may_be_truncated_and_is_a_failure():
     out = normalize_results([_uri("a", hits=[{"x": i} for i in range(3)], size=3)])
     assert out["a"] == {"ok": False, "hits": [], "error": "결과가 조회 한도(3행)에 닿음"}
@@ -165,6 +170,7 @@ def test_a_skipped_search_without_a_problem_is_a_failure_not_an_empty_result():
     assert out["a"]["ok"] is False
 
 
+@pytest.mark.spec("RPT-009")
 def test_a_failed_query_fails_only_its_item_and_the_other_items_keep_their_status():
     reference = {"normal_sources": [{"address": "203.0.113.10", "name": "office"}]}
     m = _model(

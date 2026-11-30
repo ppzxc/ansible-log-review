@@ -1,5 +1,6 @@
 """1부 12번(짧은 시간에 한 계정이 여러 접속 위치에서 로그인) 판정. 원본 tests/test_host_audit_log_review_sources.py의 12번 사례."""
 
+import pytest
 from ansible_collections.ppzxc.log_review.plugins.module_utils.model import build_model
 from ansible_collections.ppzxc.log_review.plugins.module_utils.period import review_period
 
@@ -53,6 +54,7 @@ def _rows(minutes, **kw):
     return item, [dict(zip(item["columns"], r, strict=True)) for r in item["rows"]]
 
 
+@pytest.mark.spec("RPT-011")
 def test_the_same_account_from_two_sources_within_two_minutes_is_listed_and_the_boundary_is_inclusive():
     item, rows = _rows(
         [
