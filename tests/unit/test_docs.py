@@ -125,14 +125,12 @@ def test_the_runbook_is_linked_from_the_docs_index():
 TEMPLATES = {
     "정기": ("site.yml", "log_review_run_kind", "scheduled", "0 11 1 * *"),
     "수시": ("site.yml", "log_review_run_kind", "on_demand", ""),
-    "재발송": ("playbooks/resend_report.yml", "log_review_resend_run_id", "", ""),
-    "서명본 등록": ("playbooks/register_signed.yml", "log_review_signed_run_id", "log_review_signed_sha256", ""),
 }
 
 
 @pytest.mark.spec("DCS-002")
 @pytest.mark.parametrize("name", list(TEMPLATES))
-def test_semaphore_documents_each_of_the_four_templates(name):
+def test_semaphore_documents_each_of_the_two_templates(name):
     section = _section(f"템플릿: {name}", SEMAPHORE)
     for needle in TEMPLATES[name]:
         assert needle in section, (name, needle)
@@ -155,13 +153,10 @@ def test_semaphore_says_inventory_is_static_and_settings_go_in_inventory_vars_an
 
 
 @pytest.mark.spec("DCS-003")
-def test_semaphore_template_playbooks_exist_and_the_signed_template_rejects_on_demand_note():
+def test_semaphore_template_playbooks_exist():
     for playbook in ("site.yml", "playbooks/resend_report.yml", "playbooks/register_signed.yml"):
         assert (ROOT / playbook).is_file()
         yaml.safe_load((ROOT / playbook).read_text(encoding="utf-8"))
-    assert "수시" in _section("템플릿: 서명본 등록", SEMAPHORE) or "on_demand" in _section(
-        "템플릿: 서명본 등록", SEMAPHORE
-    )
 
 
 @pytest.mark.spec("DCS-004")

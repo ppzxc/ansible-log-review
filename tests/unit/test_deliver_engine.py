@@ -171,3 +171,46 @@ def test_retention_removes_only_old_successful_run_directories_and_keeps_failed_
     assert gone == ["/out/lr-20260101T000000Z", "/out/lr-20260104T000000Z"]
     assert expired_runs(dirs, files, now, 30, "/out/lr-20260101T000000Z") == ["/out/lr-20260104T000000Z"]  # 자기 자신
     assert expired_runs(dirs, files, "2026-01-10T00:00:00Z", 30, "/out/x") == []  # 아직 보존 기간 안
+
+
+DASHBOARD_MODEL = {
+    **MODEL,
+    "dashboard": {
+        "attention_limit": 2,
+        "attention": [
+            {"part": 1, "no": 3, "title": "관리자 로그인", "summary": "비정상 출발지 203.0.113.9 / admin"},
+            {"part": 1, "no": 7, "title": "권한 변경", "summary": "sudo 3건"},
+            {"part": 3, "no": 2, "title": "수집 공백", "summary": "host-a 2일"},
+        ],
+        "part3": [
+            {"no": 1, "title": "보존 기간", "status": "auto", "status_label": "자동 점검", "verdict": "이상 없음"},
+            {"no": 2, "title": "수집 공백", "status": "failed", "status_label": "조회 실패", "verdict": "확인 필요"},
+        ],
+        "previous_signed": "전월 서명본 없음",
+        "unchecked_part1": [4, 9],
+    },
+}
+
+
+@pytest.mark.spec("MAI-014")
+def test_the_mail_dashboard_has_cards_attention_titles_and_part3_status_but_no_summary_text():
+    summary = run_summary(DASHBOARD_MODEL, RUN, REPORT, "")
+    doc = mail_document(summary, "x")
+    board = doc["dashboard"]
+    assert [a["title"] for a in board["attention"]] == ["관리자 로그인", "권한 변경"]  # 상한만큼
+    assert board["attention_more"] == 1 and board["attention"][0] == {"part": 1, "no": 3, "title": "관리자 로그인"}
+    assert board["part3"][1] == {"no": 2, "title": "수집 공백", "status": "failed", "status_label": "조회 실패"}
+    assert board["unchecked_part1"] == [4, 9]
+    text = json.dumps(doc, ensure_ascii=False)
+    assert (
+        "203.0.113.9" not in text and "host-a" not in text and "sudo" not in text
+    )  # 항목 요약문(계정·주소)은 싣지 않는다
+    assert mail_document(summary, "x") == mail_document(json.loads(json.dumps(summary)), "x")
+
+
+@pytest.mark.spec("MAI-014")
+def test_an_archived_summary_without_a_dashboard_still_gives_an_empty_one():
+    old = run_summary(MODEL, RUN, REPORT, "")
+    old.pop("dashboard", None)  # 대시보드 도입 전 보관본(재발송)
+    board = mail_document(old, "x")["dashboard"]
+    assert board == {"attention": [], "attention_more": 0, "part3": [], "unchecked_part1": []}
