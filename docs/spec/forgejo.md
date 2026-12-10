@@ -86,10 +86,10 @@ HTTP log에서 `- username -` 패턴으로 사용자를 추출한다. 사용자�
 ```python
 JUDGES = {
     "part4.unauthorized_access": judge_unauthorized_access,  # 41번
-    "part4.permission_change": judge_permission_change,      # 42번 (점검 불가)
-    "part4.off_hours_push": judge_off_hours_push,            # 43번
-    "part4.force_push": judge_force_push,                    # 44번 (점검 불가)
-    "part4.push_burst": judge_push_burst,                    # 45번
-    "part4.repo_deletion": judge_repo_deletion,              # 46번 (점검 불가)
+    "part4.permission_change": judge_permission_change,  # 42번 (점검 불가)
+    "part4.off_hours_push": judge_off_hours_push,  # 43번
+    "part4.force_push": judge_force_push,  # 44번 (점검 불가)
+    "part4.push_burst": judge_push_burst,  # 45번
+    "part4.repo_deletion": judge_repo_deletion,  # 46번 (점검 불가)
 }
 ```

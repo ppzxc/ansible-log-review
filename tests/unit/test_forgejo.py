@@ -346,7 +346,9 @@ class TestGracefulDegradation:
     def test_parse_body_when_no_pipeline_fields(self):
         """파이프라인 필드가 없을 때 body에서 파싱."""
         # body만 있고 파이프라인 필드 없음
-        body = '192.0.2.1 - alice [15/Oct/2026:14:00:00 +0000] "POST /team/backend.git/git-upload-pack HTTP/1.1" 200 100'
+        body = (
+            '192.0.2.1 - alice [15/Oct/2026:14:00:00 +0000] "POST /team/backend.git/git-upload-pack HTTP/1.1" 200 100'
+        )
         ctx = _ctx(
             settings={"forgejo": {"instances": ["git001"]}},
             results={

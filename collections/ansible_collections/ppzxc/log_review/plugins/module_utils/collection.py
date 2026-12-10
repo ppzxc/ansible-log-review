@@ -58,7 +58,9 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORGEJO_DAILY,
             "size": 10000,
-            "sql": "SELECT host_name AS name, " + _DAY + 'FROM "app_logs" WHERE service_name = \'app-forgejo\' GROUP BY name, day',
+            "sql": "SELECT host_name AS name, "
+            + _DAY
+            + "FROM \"app_logs\" WHERE service_name = 'app-forgejo' GROUP BY name, day",
         },
     ]
 }
