@@ -182,3 +182,48 @@ PART3 = (
     ItemDef(5, "part3.alert_history", "알림 이력"),
     ItemDef(6, "part3.previous_signed_copy", "전월 보고서 서명본 등록"),
 )
+
+PART4 = (
+    ItemDef(
+        41,
+        "part4.unauthorized_access",
+        "미등록 사용자의 저장소 접근(clone/fetch/pull)",
+        method="Forgejo 로그 중 clone/fetch/pull 이력을 등록된 개발자 목록과 대조",
+        criterion="등록된 개발자 목록 밖 사용자의 저장소 접근이 있으면 확인 필요",
+    ),
+    ItemDef(
+        42,
+        "part4.permission_change",
+        "저장소 권한 변경 이력",
+        method="Forgejo 로그 중 저장소 권한(추가/삭제/수정) 변경 이력 검토",
+        criterion="권한 변경 이력이 있으면 확인 필요(정당한 변경인지 검토)",
+    ),
+    ItemDef(
+        43,
+        "part4.off_hours_push",
+        "업무시간 외 소스코드 push/merge",
+        method="Forgejo 로그 중 push/merge 이력의 시각을 업무시간·공휴일과 대조",
+        criterion="평일 업무시간 밖·주말·공휴일에 push/merge가 있으면 확인 필요",
+    ),
+    ItemDef(
+        44,
+        "part4.force_push",
+        "강제 push(force push) 감지",
+        method="Forgejo 로그 중 forced=true인 push 이력 검토",
+        criterion="강제 push가 있으면 확인 필요(기존 이력 덮어쓰기 위험)",
+    ),
+    ItemDef(
+        45,
+        "part4.push_burst",
+        "짧은 시간 과도한 push",
+        method="같은 사용자의 push 이력을 시간 순으로 모아 N분 내 M회 이상인 경우 탐지",
+        criterion="같은 사용자가 10분 안에 10회 이상 push하면 확인 필요",
+    ),
+    ItemDef(
+        46,
+        "part4.repo_deletion",
+        "저장소 삭제·이름 변경",
+        method="Forgejo 로그 중 저장소 삭제·이름 변경 이력 검토",
+        criterion="저장소 삭제·이름 변경이 있으면 확인 필요(삭제는 복구 불가)",
+    ),
+)

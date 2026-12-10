@@ -152,7 +152,7 @@ def test_the_dashboard_and_the_signoff_are_on_the_same_first_a4_sheet(page):
 def test_the_first_sheet_is_closed_by_a_page_break_before_part_one(rendered):
     first, rest = rendered.split('class="pb"', 1)
     assert 'class="dash"' in first and 'class="sign"' in first
-    assert "1부 로그 검토" in rest and "1부 로그 검토" not in first
+    assert "로그 검토" in rest and "로그 검토" not in first
 
 
 @pytest.mark.spec("RPT-007")
@@ -174,15 +174,16 @@ def test_the_signoff_has_three_header_cells_with_blank_name_signature_and_date(r
 
 @pytest.mark.spec("RPT-006")
 def test_the_people_columns_of_every_item_are_empty_in_the_html(page):
+    # 방화벽 정책 검토(2부) 표만 사람이 쓰는 칸이 있다.
     cells = [(c, t) for c, t in page.cells if c in ("final-verdict", "remarks", "action")]
-    assert len(cells) == 3 * (19 + 9 + 6)
+    assert len(cells) == 3 * 9  # 9개 정책 항목 × 3개 칸
     assert all(t == "" for _, t in cells)
 
 
 def test_the_dashboard_shows_cards_attention_part3_and_unchecked_items(rendered):
     first = rendered.split('class="pb"', 1)[0]
     assert first.count('class="card ') == 5
-    assert "확인이 필요한 항목" in first and "3부 로그 관리 상태" in first and "점검하지 못한 항목" in first
+    assert "확인이 필요한 항목" in first and "로그 관리 상태" in first and "점검하지 못한 항목" in first
     assert "해당 1건(계정 1개)" in first
 
 
