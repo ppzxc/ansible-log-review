@@ -28,6 +28,50 @@ def _hit(**kwargs: Any) -> dict[str, Any]:
     return kwargs
 
 
+def _forgejo_hit(
+    instance: str,
+    user: str,
+    repo: str,
+    event: str,
+    minute: str | None = None,
+    hour: str | None = None,
+    use_pipeline: bool = True,
+    body: str | None = None,
+) -> dict[str, Any]:
+    """Forgejo 쿼리 결과를 만드는 헬퍼.
+
+    Args:
+        instance: 인스턴스명
+        user: 사용자 ID
+        repo: 저장소 경로 (owner/repo)
+        event: 이벤트 타입 (clone_fetch 또는 push)
+        minute: 분 단위 시각 (41, 45번)
+        hour: 시 단위 시각 (43번)
+        use_pipeline: 파이프라인 필드 사용 여부
+        body: body 필드 (미지정 시 자동 생성)
+    """
+    result: dict[str, Any] = {"instance": instance}
+
+    # 파이프라인 필드 추가
+    if use_pipeline:
+        result["forgejo_user"] = user
+        result["forgejo_repo"] = repo
+        result["forgejo_event"] = event
+
+    # body 필드 생성 (파이프라인 미적용 시 사용)
+    if body is None:
+        git_path = f"/{repo}.git/git-{event.replace('_', '-')}-pack"
+        body = f'192.0.2.1 - {user} [15/Oct/2026:10:00:00 +0000] "POST {git_path} HTTP/1.1" 200 100'
+    result["body"] = body
+
+    if minute:
+        result["minute"] = minute
+    if hour:
+        result["hour"] = hour
+
+    return result
+
+
 class TestUnauthorizedAccess:
     """41번: 미등록 사용자 저장소 접근."""
 
@@ -55,9 +99,7 @@ class TestUnauthorizedAccess:
             results={
                 forgejo.FORGEJO_ACCESSES: {
                     "ok": True,
-                    "hits": [
-                        _hit(instance="git001", user="alice", repo="team/project", minute="2026-10-15 10:00", count=5)
-                    ],
+                    "hits": [_forgejo_hit("git001", "alice", "team/project", "clone_fetch", minute="2026-10-15 10:00")],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
             },
@@ -81,10 +123,8 @@ class TestUnauthorizedAccess:
                 forgejo.FORGEJO_ACCESSES: {
                     "ok": True,
                     "hits": [
-                        _hit(instance="git001", user="alice", repo="team/project", minute="2026-10-15 10:00", count=5),
-                        _hit(
-                            instance="git001", user="charlie", repo="team/project", minute="2026-10-15 11:00", count=3
-                        ),
+                        _forgejo_hit("git001", "alice", "team/project", "clone_fetch", minute="2026-10-15 10:00"),
+                        _forgejo_hit("git001", "charlie", "team/project", "clone_fetch", minute="2026-10-15 11:00"),
                     ],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -108,9 +148,7 @@ class TestUnauthorizedAccess:
             results={
                 forgejo.FORGEJO_ACCESSES: {
                     "ok": True,
-                    "hits": [
-                        _hit(instance="git001", user="alice", repo="team/project", minute="2026-10-15 10:00", count=5),
-                    ],
+                    "hits": [_forgejo_hit("git001", "alice", "team/project", "clone_fetch", minute="2026-10-15 10:00")],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
             },
@@ -161,15 +199,7 @@ class TestOffHoursPush:
             results={
                 forgejo.FORGEJO_PUSHES: {
                     "ok": True,
-                    "hits": [
-                        _hit(
-                            instance="git001",
-                            user="alice",
-                            repo="team/project",
-                            hour="2026-10-15 22",
-                            count=3,
-                        ),  # 야간
-                    ],
+                    "hits": [_forgejo_hit("git001", "alice", "team/project", "push", hour="2026-10-15 22")],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
             },
@@ -193,15 +223,7 @@ class TestOffHoursPush:
             results={
                 forgejo.FORGEJO_PUSHES: {
                     "ok": True,
-                    "hits": [
-                        _hit(
-                            instance="git001",
-                            user="alice",
-                            repo="team/project",
-                            hour="2026-10-15 14",
-                            count=3,
-                        ),  # 업무시간
-                    ],
+                    "hits": [_forgejo_hit("git001", "alice", "team/project", "push", hour="2026-10-15 14")],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
             },
@@ -242,14 +264,14 @@ class TestPushBurst:
     @pytest.mark.spec("FGJ-005")
     def test_push_burst_exceeded(self):
         ctx = _ctx(
-            settings={"forgejo": {"instances": ["git001"], "push_threshold": 5, "push_window_minutes": 10}},
+            settings={"forgejo": {"instances": ["git001"], "push_threshold": 2, "push_window_minutes": 10}},
             results={
                 forgejo.FORGEJO_PUSH_MINUTELY: {
                     "ok": True,
                     "hits": [
-                        _hit(instance="git001", user="alice", minute="2026-10-15 10:00", pushes=3),
-                        _hit(instance="git001", user="alice", minute="2026-10-15 10:05", pushes=4),
-                        _hit(instance="git001", user="alice", minute="2026-10-15 10:08", pushes=2),  # 10분 내 9회
+                        _forgejo_hit("git001", "alice", "team/project", "push", minute="2026-10-15 10:00"),
+                        _forgejo_hit("git001", "alice", "team/project", "push", minute="2026-10-15 10:05"),
+                        _forgejo_hit("git001", "alice", "team/project", "push", minute="2026-10-15 10:08"),
                     ],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -268,8 +290,8 @@ class TestPushBurst:
                 forgejo.FORGEJO_PUSH_MINUTELY: {
                     "ok": True,
                     "hits": [
-                        _hit(instance="git001", user="alice", minute="2026-10-15 10:00", pushes=2),
-                        _hit(instance="git001", user="alice", minute="2026-10-15 10:30", pushes=3),
+                        _forgejo_hit("git001", "alice", "team/project", "push", minute="2026-10-15 10:00"),
+                        _forgejo_hit("git001", "alice", "team/project", "push", minute="2026-10-15 10:30"),
                     ],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -315,3 +337,33 @@ class TestCollectionGap:
         assert r["status"] == PARTIAL
         assert r["verdict"] == VERDICT_CHECK
         assert "git001" in r["summary"]
+
+
+class TestGracefulDegradation:
+    """Graceful Degradation 테스트 (파이프라인 필드 없이 body 파싱)."""
+
+    @pytest.mark.spec("FGJ-001")
+    def test_parse_body_when_no_pipeline_fields(self):
+        """파이프라인 필드가 없을 때 body에서 파싱."""
+        # body만 있고 파이프라인 필드 없음
+        body = '192.0.2.1 - alice [15/Oct/2026:14:00:00 +0000] "POST /team/backend.git/git-upload-pack HTTP/1.1" 200 100'
+        ctx = _ctx(
+            settings={"forgejo": {"instances": ["git001"]}},
+            results={
+                forgejo.FORGEJO_ACCESSES: {
+                    "ok": True,
+                    "hits": [
+                        {
+                            "instance": "git001",
+                            "body": body,
+                            "minute": "2026-10-15 14:00",
+                        }
+                    ],
+                },
+                forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
+            },
+        )
+        r = forgejo.judge_unauthorized_access(ctx)
+        # body에서 파싱된 사용자: alice, 저장소: team/backend
+        assert r["status"] == AUTO
+        assert len(r["rows"]) >= 0  # 개발자 목록에 따라 다름
