@@ -14,7 +14,7 @@ ISMS-P 2.8.5 기준에 따라 Forgejo(Git 서버) 로그를 점검한다.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime
+from datetime import datetime, timezone
 from typing import Any
 
 from ansible_collections.ppzxc.log_review.plugins.module_utils import collection
@@ -59,6 +59,9 @@ STREAM = "forgejo_logs"
 # 과도한 push 기본 임곗값
 DEFAULT_PUSH_THRESHOLD = 10
 DEFAULT_PUSH_WINDOW = 10
+
+# 타임스탬프 변환 상수 (마이크로초 → 초)
+MICROSECONDS_PER_SECOND = 1_000_000
 
 # 조회 이름
 FORGEJO_ACCESSES = "forgejo_accesses"
@@ -170,6 +173,23 @@ def _push_thresholds(ctx: dict[str, Any]) -> tuple[int, int]:
     )
 
 
+def _handle_query_error(res: dict[str, Any]) -> dict[str, Any] | None:
+    """쿼리 실패 시 적절한 결과 반환. 스트림 없음은 UNAVAILABLE, 그 외는 FAILED."""
+    if res["ok"]:
+        return None
+    error = res.get("error", "")
+    if "stream" in error.lower() or "not found" in error.lower():
+        return result(UNAVAILABLE, reason=NO_STREAM)
+    return failed(error)
+
+
+def _format_timestamp(ts: int | None) -> str:
+    """마이크로초 타임스탬프를 UTC ISO 문자열로 변환."""
+    if ts is None:
+        return ""
+    return datetime.fromtimestamp(ts / MICROSECONDS_PER_SECOND, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+
+
 def _finish(
     ctx: dict[str, Any],
     status: str,
@@ -210,10 +230,9 @@ def judge_unauthorized_access(ctx: dict[str, Any]) -> dict[str, Any]:
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
     res = query(ctx, FORGEJO_ACCESSES)
-    if not res["ok"]:
-        if "stream" in res.get("error", "").lower() or "not found" in res.get("error", "").lower():
-            return result(UNAVAILABLE, reason=NO_STREAM)
-        return failed(res["error"])
+    err = _handle_query_error(res)
+    if err:
+        return err
     devs = _developers(ctx)
     wanted = set(instances)
     # (instance, user, repo) -> count
@@ -250,10 +269,9 @@ def judge_permission_change(ctx: dict[str, Any]) -> dict[str, Any]:
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
     res = query(ctx, FORGEJO_PERMISSIONS)
-    if not res["ok"]:
-        if "stream" in res.get("error", "").lower() or "not found" in res.get("error", "").lower():
-            return result(UNAVAILABLE, reason=NO_STREAM)
-        return failed(res["error"])
+    err = _handle_query_error(res)
+    if err:
+        return err
     wanted = set(instances)
     rows: list[list[Any]] = []
     for h in res["hits"]:
@@ -278,10 +296,9 @@ def judge_off_hours_push(ctx: dict[str, Any]) -> dict[str, Any]:
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
     res = query(ctx, FORGEJO_PUSHES)
-    if not res["ok"]:
-        if "stream" in res.get("error", "").lower() or "not found" in res.get("error", "").lower():
-            return result(UNAVAILABLE, reason=NO_STREAM)
-        return failed(res["error"])
+    err = _handle_query_error(res)
+    if err:
+        return err
     cal = Calendar(ctx)
     wanted = set(instances)
     # (instance, user, repo, branch) -> {kinds, count, stamps}
@@ -320,10 +337,9 @@ def judge_force_push(ctx: dict[str, Any]) -> dict[str, Any]:
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
     res = query(ctx, FORGEJO_FORCE_PUSHES)
-    if not res["ok"]:
-        if "stream" in res.get("error", "").lower() or "not found" in res.get("error", "").lower():
-            return result(UNAVAILABLE, reason=NO_STREAM)
-        return failed(res["error"])
+    err = _handle_query_error(res)
+    if err:
+        return err
     wanted = set(instances)
     rows: list[list[Any]] = []
     for h in res["hits"]:
@@ -334,8 +350,7 @@ def judge_force_push(ctx: dict[str, Any]) -> dict[str, Any]:
         old_commit = text(h.get("old_commit", ""))[:8]
         new_commit = text(h.get("new_commit", ""))[:8]
         ts = to_int(h.get("_timestamp"))
-        from datetime import datetime, timezone
-        dt = datetime.fromtimestamp(ts / 1_000_000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC") if ts else ""
+        dt = _format_timestamp(ts)
         if user and repo:
             rows.append([inst, repo, branch, user, old_commit, new_commit, dt])
     summary = f"강제 push {len(rows)}건(기존 이력 덮어쓰기 위험)"
@@ -351,10 +366,9 @@ def judge_push_burst(ctx: dict[str, Any]) -> dict[str, Any]:
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
     res = query(ctx, FORGEJO_PUSH_MINUTELY)
-    if not res["ok"]:
-        if "stream" in res.get("error", "").lower() or "not found" in res.get("error", "").lower():
-            return result(UNAVAILABLE, reason=NO_STREAM)
-        return failed(res["error"])
+    err = _handle_query_error(res)
+    if err:
+        return err
     threshold, window = _push_thresholds(ctx)
     wanted = set(instances)
     # (instance, user) -> [(minute, count), ...]
@@ -385,10 +399,9 @@ def judge_repo_deletion(ctx: dict[str, Any]) -> dict[str, Any]:
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
     res = query(ctx, FORGEJO_REPO_CHANGES)
-    if not res["ok"]:
-        if "stream" in res.get("error", "").lower() or "not found" in res.get("error", "").lower():
-            return result(UNAVAILABLE, reason=NO_STREAM)
-        return failed(res["error"])
+    err = _handle_query_error(res)
+    if err:
+        return err
     wanted = set(instances)
     rows: list[list[Any]] = []
     deletions = 0
@@ -398,8 +411,7 @@ def judge_repo_deletion(ctx: dict[str, Any]) -> dict[str, Any]:
             continue
         actor, repo, event = text(h.get("actor")), text(h.get("repo")), text(h.get("event_name"))
         ts = to_int(h.get("_timestamp"))
-        from datetime import datetime, timezone
-        dt = datetime.fromtimestamp(ts / 1_000_000, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC") if ts else ""
+        dt = _format_timestamp(ts)
         if actor and repo:
             event_label = "삭제" if "delete" in event else "이름 변경"
             rows.append([inst, repo, actor, event_label, dt])
