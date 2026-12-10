@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from typing import Any
+
 import pytest
 from ansible_collections.ppzxc.log_review.plugins.module_utils import forgejo
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
@@ -22,7 +24,7 @@ def _ctx(results: dict | None = None, settings: dict | None = None, gap: set | N
     }
 
 
-def _hit(**kwargs) -> dict:
+def _hit(**kwargs: Any) -> dict[str, Any]:
     return kwargs
 
 
