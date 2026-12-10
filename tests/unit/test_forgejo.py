@@ -42,7 +42,7 @@ class TestUnauthorizedAccess:
     def test_no_stream(self):
         ctx = _ctx(
             settings={"forgejo": {"instances": ["git001"]}},
-            results={forgejo.FORGEJO_ACCESSES: {"ok": False, "error": "stream forgejo_logs not found"}},
+            results={forgejo.FORGEJO_ACCESSES: {"ok": False, "error": "stream app_logs not found"}},
         )
         r = forgejo.judge_unauthorized_access(ctx)
         assert r["status"] == UNAVAILABLE
@@ -122,7 +122,7 @@ class TestUnauthorizedAccess:
 
 
 class TestPermissionChange:
-    """42번: 저장소 권한 변경 이력."""
+    """42번: 저장소 권한 변경 이력 (audit log 미지원)."""
 
     @pytest.mark.spec("FGJ-007")
     def test_no_instances(self):
@@ -131,29 +131,12 @@ class TestPermissionChange:
         assert r["status"] == UNAVAILABLE
 
     @pytest.mark.spec("FGJ-002")
-    def test_permission_changes(self):
-        ctx = _ctx(
-            settings={"forgejo": {"instances": ["git001"]}},
-            results={
-                forgejo.FORGEJO_PERMISSIONS: {
-                    "ok": True,
-                    "hits": [
-                        _hit(
-                            instance="git001",
-                            actor="admin",
-                            repo="team/project",
-                            body="added write permission for bob",
-                            minute="2026-10-15 10:00",
-                        ),
-                    ],
-                },
-                forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
-            },
-        )
+    def test_audit_log_not_supported(self):
+        """Forgejo audit log 미지원으로 점검 불가."""
+        ctx = _ctx(settings={"forgejo": {"instances": ["git001"]}})
         r = forgejo.judge_permission_change(ctx)
-        assert r["status"] == AUTO
-        assert r["verdict"] == VERDICT_CHECK
-        assert len(r["rows"]) == 1
+        assert r["status"] == UNAVAILABLE
+        assert forgejo.AUDIT_NOT_SUPPORTED in r["reason"]
 
 
 class TestOffHoursPush:
@@ -183,7 +166,6 @@ class TestOffHoursPush:
                             instance="git001",
                             user="alice",
                             repo="team/project",
-                            branch="main",
                             hour="2026-10-15 22",
                             count=3,
                         ),  # 야간
@@ -196,7 +178,7 @@ class TestOffHoursPush:
         assert r["status"] == AUTO
         assert r["verdict"] == VERDICT_CHECK
         assert len(r["rows"]) == 1
-        assert "야간" in r["rows"][0][4]  # 구분
+        assert "야간" in r["rows"][0][3]  # 구분 (컬럼: 인스턴스, 사용자, 저장소, 구분, 건수, 일시)
 
     @pytest.mark.spec("FGJ-003")
     def test_business_hours_push(self):
@@ -216,7 +198,6 @@ class TestOffHoursPush:
                             instance="git001",
                             user="alice",
                             repo="team/project",
-                            branch="main",
                             hour="2026-10-15 14",
                             count=3,
                         ),  # 업무시간
@@ -232,7 +213,7 @@ class TestOffHoursPush:
 
 
 class TestForcePush:
-    """44번: 강제 push(force push) 감지."""
+    """44번: 강제 push(force push) 감지 (audit log 미지원)."""
 
     @pytest.mark.spec("FGJ-007")
     def test_no_instances(self):
@@ -241,31 +222,12 @@ class TestForcePush:
         assert r["status"] == UNAVAILABLE
 
     @pytest.mark.spec("FGJ-004")
-    def test_force_pushes(self):
-        ctx = _ctx(
-            settings={"forgejo": {"instances": ["git001"]}},
-            results={
-                forgejo.FORGEJO_FORCE_PUSHES: {
-                    "ok": True,
-                    "hits": [
-                        _hit(
-                            instance="git001",
-                            user="alice",
-                            repo="team/project",
-                            ref_name="refs/heads/main",
-                            old_commit="abc123def456",
-                            new_commit="fed456abc123",
-                            _timestamp=1698761234567890,
-                        ),
-                    ],
-                },
-                forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
-            },
-        )
+    def test_audit_log_not_supported(self):
+        """Forgejo audit log 미지원으로 점검 불가."""
+        ctx = _ctx(settings={"forgejo": {"instances": ["git001"]}})
         r = forgejo.judge_force_push(ctx)
-        assert r["status"] == AUTO
-        assert r["verdict"] == VERDICT_CHECK
-        assert len(r["rows"]) == 1
+        assert r["status"] == UNAVAILABLE
+        assert forgejo.AUDIT_NOT_SUPPORTED in r["reason"]
 
 
 class TestPushBurst:
@@ -319,7 +281,7 @@ class TestPushBurst:
 
 
 class TestRepoDeletion:
-    """46번: 저장소 삭제·이름 변경."""
+    """46번: 저장소 삭제·이름 변경 (audit log 미지원)."""
 
     @pytest.mark.spec("FGJ-007")
     def test_no_instances(self):
@@ -328,56 +290,12 @@ class TestRepoDeletion:
         assert r["status"] == UNAVAILABLE
 
     @pytest.mark.spec("FGJ-006")
-    def test_repo_deletion(self):
-        ctx = _ctx(
-            settings={"forgejo": {"instances": ["git001"]}},
-            results={
-                forgejo.FORGEJO_REPO_CHANGES: {
-                    "ok": True,
-                    "hits": [
-                        _hit(
-                            instance="git001",
-                            actor="admin",
-                            repo="old-project",
-                            event_name="repo.delete",
-                            _timestamp=1698761234567890,
-                        ),
-                    ],
-                },
-                forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
-            },
-        )
+    def test_audit_log_not_supported(self):
+        """Forgejo audit log 미지원으로 점검 불가."""
+        ctx = _ctx(settings={"forgejo": {"instances": ["git001"]}})
         r = forgejo.judge_repo_deletion(ctx)
-        assert r["status"] == AUTO
-        assert r["verdict"] == VERDICT_CHECK
-        assert len(r["rows"]) == 1
-        assert "삭제" in r["rows"][0][3]
-
-    @pytest.mark.spec("FGJ-006")
-    def test_repo_rename(self):
-        ctx = _ctx(
-            settings={"forgejo": {"instances": ["git001"]}},
-            results={
-                forgejo.FORGEJO_REPO_CHANGES: {
-                    "ok": True,
-                    "hits": [
-                        _hit(
-                            instance="git001",
-                            actor="admin",
-                            repo="old-name",
-                            event_name="repo.rename",
-                            _timestamp=1698761234567890,
-                        ),
-                    ],
-                },
-                forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
-            },
-        )
-        r = forgejo.judge_repo_deletion(ctx)
-        assert r["status"] == AUTO
-        assert r["verdict"] == VERDICT_CHECK
-        assert len(r["rows"]) == 1
-        assert "이름 변경" in r["rows"][0][3]
+        assert r["status"] == UNAVAILABLE
+        assert forgejo.AUDIT_NOT_SUPPORTED in r["reason"]
 
 
 class TestCollectionGap:
