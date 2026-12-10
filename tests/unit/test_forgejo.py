@@ -80,7 +80,9 @@ class TestUnauthorizedAccess:
                     "ok": True,
                     "hits": [
                         _hit(instance="git001", user="alice", repo="team/project", minute="2026-10-15 10:00", count=5),
-                        _hit(instance="git001", user="charlie", repo="team/project", minute="2026-10-15 11:00", count=3),
+                        _hit(
+                            instance="git001", user="charlie", repo="team/project", minute="2026-10-15 11:00", count=3
+                        ),
                     ],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -175,7 +177,14 @@ class TestOffHoursPush:
                 forgejo.FORGEJO_PUSHES: {
                     "ok": True,
                     "hits": [
-                        _hit(instance="git001", user="alice", repo="team/project", branch="main", hour="2026-10-15 22", count=3),  # 야간
+                        _hit(
+                            instance="git001",
+                            user="alice",
+                            repo="team/project",
+                            branch="main",
+                            hour="2026-10-15 22",
+                            count=3,
+                        ),  # 야간
                     ],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -201,7 +210,14 @@ class TestOffHoursPush:
                 forgejo.FORGEJO_PUSHES: {
                     "ok": True,
                     "hits": [
-                        _hit(instance="git001", user="alice", repo="team/project", branch="main", hour="2026-10-15 14", count=3),  # 업무시간
+                        _hit(
+                            instance="git001",
+                            user="alice",
+                            repo="team/project",
+                            branch="main",
+                            hour="2026-10-15 14",
+                            count=3,
+                        ),  # 업무시간
                     ],
                 },
                 forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},

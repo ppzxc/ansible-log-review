@@ -193,44 +193,41 @@ def test_a_denied_endpoint_document_fails_instead_of_returning_no_addresses():
 def _with_log_review_targets() -> dict[str, Any]:
     """log_review.enabled=true 인 Asset 문서가 있는 가짜 저장소."""
     store = default_store()
-    store.update({
-        "inventory/config/log_review_assets": {
-            "assets": ["host-a", "host-b", "ns0001", "ns0002"]
-        },
-        # hosts (SERVER)
-        "inventory/assets/host-a": {
-            "type": "SERVER",
-            "log_review": {"enabled": True, "group": "host"},
-            "description": "App server A"
-        },
-        "inventory/assets/host-b": {
-            "type": "SERVER",
-            "log_review": {"enabled": True, "group": "host"},
-            "description": "App server B"
-        },
-        # firewalls (FIREWALL)
-        "inventory/assets/ns0001": {
-            "type": "FIREWALL",
-            "log_review": {"enabled": True, "group": "fortigate"},
-            "description": "Firewall ns0001"
-        },
-        "inventory/assets/ns0002": {
-            "type": "FIREWALL",
-            "log_review": {"enabled": True, "group": "fortigate"},
-            "description": "Firewall ns0002"
-        },
-        # disabled asset
-        "inventory/assets/host-c": {
-            "type": "SERVER",
-            "log_review": {"enabled": False, "group": "host"},
-            "description": "Disabled server"
-        },
-        # no log_review field - should be ignored
-        "inventory/assets/host-d": {
-            "type": "SERVER",
-            "description": "No log_review field"
-        },
-    })
+    store.update(
+        {
+            "inventory/config/log_review_assets": {"assets": ["host-a", "host-b", "ns0001", "ns0002"]},
+            # hosts (SERVER)
+            "inventory/assets/host-a": {
+                "type": "SERVER",
+                "log_review": {"enabled": True, "group": "host"},
+                "description": "App server A",
+            },
+            "inventory/assets/host-b": {
+                "type": "SERVER",
+                "log_review": {"enabled": True, "group": "host"},
+                "description": "App server B",
+            },
+            # firewalls (FIREWALL)
+            "inventory/assets/ns0001": {
+                "type": "FIREWALL",
+                "log_review": {"enabled": True, "group": "fortigate"},
+                "description": "Firewall ns0001",
+            },
+            "inventory/assets/ns0002": {
+                "type": "FIREWALL",
+                "log_review": {"enabled": True, "group": "fortigate"},
+                "description": "Firewall ns0002",
+            },
+            # disabled asset
+            "inventory/assets/host-c": {
+                "type": "SERVER",
+                "log_review": {"enabled": False, "group": "host"},
+                "description": "Disabled server",
+            },
+            # no log_review field - should be ignored
+            "inventory/assets/host-d": {"type": "SERVER", "description": "No log_review field"},
+        }
+    )
     return store
 
 
@@ -281,19 +278,13 @@ def test_load_log_review_targets_returns_empty_when_no_assets_doc():
 def test_load_log_review_targets_skips_invalid_asset_names():
     """유효하지 않은 자산 이름은 건너뛴다."""
     store = default_store()
-    store.update({
-        "inventory/config/log_review_assets": {
-            "assets": ["valid-host", "invalid-name!", "another-valid"]
-        },
-        "inventory/assets/valid-host": {
-            "type": "SERVER",
-            "log_review": {"enabled": True, "group": "host"}
-        },
-        "inventory/assets/another-valid": {
-            "type": "SERVER",
-            "log_review": {"enabled": True, "group": "host"}
-        },
-    })
+    store.update(
+        {
+            "inventory/config/log_review_assets": {"assets": ["valid-host", "invalid-name!", "another-valid"]},
+            "inventory/assets/valid-host": {"type": "SERVER", "log_review": {"enabled": True, "group": "host"}},
+            "inventory/assets/another-valid": {"type": "SERVER", "log_review": {"enabled": True, "group": "host"}},
+        }
+    )
     with FakeOpenBao(store, approle=True) as bao:
         targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
 

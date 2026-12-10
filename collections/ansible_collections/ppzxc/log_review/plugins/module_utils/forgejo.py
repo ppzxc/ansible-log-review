@@ -73,68 +73,68 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORGEJO_ACCESSES,
             "size": 50000,
-            "sql": f'SELECT host_name AS instance, user_name AS user, repo_name AS repo, '
-            f'{MINUTE} AS minute, count(*) AS count '
+            "sql": f"SELECT host_name AS instance, user_name AS user, repo_name AS repo, "
+            f"{MINUTE} AS minute, count(*) AS count "
             f'FROM "{STREAM}" WHERE event_name IN ("git.clone", "git.fetch", "git.pull") '
-            f'GROUP BY instance, user, repo, minute',
+            f"GROUP BY instance, user, repo, minute",
         }
     ],
     "part4.permission_change": [
         {
             "name": FORGEJO_PERMISSIONS,
             "size": 20000,
-            "sql": f'SELECT host_name AS instance, user_name AS actor, repo_name AS repo, '
-            f'body, {MINUTE} AS minute '
+            "sql": f"SELECT host_name AS instance, user_name AS actor, repo_name AS repo, "
+            f"body, {MINUTE} AS minute "
             f'FROM "{STREAM}" WHERE event_name IN ("repo.add_collaborator", "repo.remove_collaborator", '
             f'"repo.change_collaborator_access") '
-            f'ORDER BY _timestamp',
+            f"ORDER BY _timestamp",
         }
     ],
     "part4.off_hours_push": [
         {
             "name": FORGEJO_PUSHES,
             "size": 50000,
-            "sql": f'SELECT host_name AS instance, user_name AS user, repo_name AS repo, '
-            f'ref_name AS branch, {HOUR} AS hour, count(*) AS count '
+            "sql": f"SELECT host_name AS instance, user_name AS user, repo_name AS repo, "
+            f"ref_name AS branch, {HOUR} AS hour, count(*) AS count "
             f'FROM "{STREAM}" WHERE event_name = "git.push" '
-            f'GROUP BY instance, user, repo, branch, hour',
+            f"GROUP BY instance, user, repo, branch, hour",
         }
     ],
     "part4.force_push": [
         {
             "name": FORGEJO_FORCE_PUSHES,
             "size": 20000,
-            "sql": f'SELECT host_name AS instance, user_name AS user, repo_name AS repo, '
-            f'ref_name AS branch, old_commit, new_commit, _timestamp '
+            "sql": f"SELECT host_name AS instance, user_name AS user, repo_name AS repo, "
+            f"ref_name AS branch, old_commit, new_commit, _timestamp "
             f'FROM "{STREAM}" WHERE event_name = "git.push" AND forced = true '
-            f'ORDER BY _timestamp',
+            f"ORDER BY _timestamp",
         }
     ],
     "part4.push_burst": [
         {
             "name": FORGEJO_PUSH_MINUTELY,
             "size": 50000,
-            "sql": f'SELECT host_name AS instance, user_name AS user, '
-            f'{MINUTE} AS minute, count(*) AS pushes '
+            "sql": f"SELECT host_name AS instance, user_name AS user, "
+            f"{MINUTE} AS minute, count(*) AS pushes "
             f'FROM "{STREAM}" WHERE event_name = "git.push" '
-            f'GROUP BY instance, user, minute',
+            f"GROUP BY instance, user, minute",
         }
     ],
     "part4.repo_deletion": [
         {
             "name": FORGEJO_REPO_CHANGES,
             "size": 10000,
-            "sql": f'SELECT host_name AS instance, user_name AS actor, repo_name AS repo, '
-            f'event_name, _timestamp '
+            "sql": f"SELECT host_name AS instance, user_name AS actor, repo_name AS repo, "
+            f"event_name, _timestamp "
             f'FROM "{STREAM}" WHERE event_name IN ("repo.delete", "repo.rename") '
-            f'ORDER BY _timestamp',
+            f"ORDER BY _timestamp",
         }
     ],
     "part3.collection_gap": [
         {
             "name": FORGEJO_DAILY,
             "size": 10000,
-            "sql": f'SELECT host_name AS name, '
+            "sql": f"SELECT host_name AS name, "
             f"date_format(_timestamp, '%Y-%m-%d', '{{offset}}') AS day, count(*) AS records "
             f'FROM "{STREAM}" GROUP BY name, day',
         }
@@ -252,8 +252,12 @@ def judge_unauthorized_access(ctx: dict[str, Any]) -> dict[str, Any]:
     if not devs:
         summary += f" · {NO_DEVELOPERS}(전체)"
     return _finish(
-        ctx, AUTO, rows or not devs, summary,
-        ["인스턴스", "저장소", "사용자", "접근 수", "비고"], rows,
+        ctx,
+        AUTO,
+        rows or not devs,
+        summary,
+        ["인스턴스", "저장소", "사용자", "접근 수", "비고"],
+        rows,
     )
 
 
@@ -279,8 +283,12 @@ def judge_permission_change(ctx: dict[str, Any]) -> dict[str, Any]:
             rows.append([inst, repo, actor, minute, event[:100] if event else ""])
     summary = f"저장소 권한 변경 {len(rows)}건"
     return _finish(
-        ctx, AUTO, rows, summary,
-        ["인스턴스", "저장소", "변경자", "일시(KST)", "상세"], rows,
+        ctx,
+        AUTO,
+        rows,
+        summary,
+        ["인스턴스", "저장소", "변경자", "일시(KST)", "상세"],
+        rows,
     )
 
 
@@ -320,8 +328,12 @@ def judge_off_hours_push(ctx: dict[str, Any]) -> dict[str, Any]:
     ]
     summary = f"업무시간 외 push/merge {sum(e['count'] for e in found.values())}건(저장소·브랜치 {len(found)}개)"
     return _finish(
-        ctx, cal.status(), rows, summary,
-        ["인스턴스", "저장소", "브랜치", "사용자", "구분", "건수", "일시(KST)"], rows,
+        ctx,
+        cal.status(),
+        rows,
+        summary,
+        ["인스턴스", "저장소", "브랜치", "사용자", "구분", "건수", "일시(KST)"],
+        rows,
     )
 
 
@@ -349,8 +361,12 @@ def judge_force_push(ctx: dict[str, Any]) -> dict[str, Any]:
             rows.append([inst, repo, branch, user, old_commit, new_commit, dt])
     summary = f"강제 push {len(rows)}건(기존 이력 덮어쓰기 위험)"
     return _finish(
-        ctx, AUTO, rows, summary,
-        ["인스턴스", "저장소", "브랜치", "사용자", "이전 커밋", "새 커밋", "일시"], rows,
+        ctx,
+        AUTO,
+        rows,
+        summary,
+        ["인스턴스", "저장소", "브랜치", "사용자", "이전 커밋", "새 커밋", "일시"],
+        rows,
     )
 
 
@@ -382,8 +398,12 @@ def judge_push_burst(ctx: dict[str, Any]) -> dict[str, Any]:
             rows.append([inst, user, worst, start.strftime("%Y-%m-%d %H:%M"), total])
     summary = f"push한 사용자 {len(series)}명 중 기준({window}분 {threshold}회) 이상 {len(rows)}"
     return _finish(
-        ctx, AUTO, rows, summary,
-        ["인스턴스", "사용자", f"{window}분 내 최대 push", "처음 시각(KST)", "전월 push 합계"], rows,
+        ctx,
+        AUTO,
+        rows,
+        summary,
+        ["인스턴스", "사용자", f"{window}분 내 최대 push", "처음 시각(KST)", "전월 push 합계"],
+        rows,
     )
 
 
@@ -413,8 +433,12 @@ def judge_repo_deletion(ctx: dict[str, Any]) -> dict[str, Any]:
                 deletions += 1
     summary = f"저장소 삭제 {deletions}건, 이름 변경 {len(rows) - deletions}건"
     return _finish(
-        ctx, AUTO, rows, summary,
-        ["인스턴스", "저장소", "실행자", "종류", "일시"], rows,
+        ctx,
+        AUTO,
+        rows,
+        summary,
+        ["인스턴스", "저장소", "실행자", "종류", "일시"],
+        rows,
     )
 
 

@@ -17,10 +17,34 @@ def test_forgejo_golden_unauthorized_access():
             forgejo.FORGEJO_ACCESSES: {
                 "ok": True,
                 "hits": [
-                    {"instance": "git001", "user": "alice", "repo": "team/backend", "minute": "2026-10-15 10:00", "count": 5},
-                    {"instance": "git001", "user": "bob", "repo": "team/backend", "minute": "2026-10-15 11:00", "count": 3},
-                    {"instance": "git001", "user": "charlie", "repo": "team/backend", "minute": "2026-10-15 12:00", "count": 2},
-                    {"instance": "git001", "user": "alice", "repo": "team/frontend", "minute": "2026-10-16 09:00", "count": 7},
+                    {
+                        "instance": "git001",
+                        "user": "alice",
+                        "repo": "team/backend",
+                        "minute": "2026-10-15 10:00",
+                        "count": 5,
+                    },
+                    {
+                        "instance": "git001",
+                        "user": "bob",
+                        "repo": "team/backend",
+                        "minute": "2026-10-15 11:00",
+                        "count": 3,
+                    },
+                    {
+                        "instance": "git001",
+                        "user": "charlie",
+                        "repo": "team/backend",
+                        "minute": "2026-10-15 12:00",
+                        "count": 2,
+                    },
+                    {
+                        "instance": "git001",
+                        "user": "alice",
+                        "repo": "team/frontend",
+                        "minute": "2026-10-16 09:00",
+                        "count": 7,
+                    },
                 ],
             },
             forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -52,8 +76,20 @@ def test_forgejo_golden_permission_change():
             forgejo.FORGEJO_PERMISSIONS: {
                 "ok": True,
                 "hits": [
-                    {"instance": "git001", "actor": "admin", "repo": "team/backend", "body": "added write for bob", "minute": "2026-10-15 10:00"},
-                    {"instance": "git001", "actor": "admin", "repo": "team/backend", "body": "removed charlie", "minute": "2026-10-20 14:00"},
+                    {
+                        "instance": "git001",
+                        "actor": "admin",
+                        "repo": "team/backend",
+                        "body": "added write for bob",
+                        "minute": "2026-10-15 10:00",
+                    },
+                    {
+                        "instance": "git001",
+                        "actor": "admin",
+                        "repo": "team/backend",
+                        "body": "removed charlie",
+                        "minute": "2026-10-20 14:00",
+                    },
                 ],
             },
             forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
