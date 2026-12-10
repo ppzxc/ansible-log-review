@@ -9,6 +9,7 @@
 | `log_review_hosts` | OpenObserve에 로그를 보내는 서버(수집 대상 호스트). 호스트 이름이 로그의 `host_name`과 같다 |
 | `log_review_fortigate` | FortiGate 방화벽 장비 |
 | `log_review_switches` | syslog를 보내는 스위치 장비 |
+| `log_review_forgejo` | Forgejo(Git 서버) 인스턴스. 호스트 이름이 `app_logs`의 `host_name`과 같다 |
 
 호스트의 접속 주소는 인벤토리 변수 `ansible_host`(또는 `ip`)에서 읽어 관리 호스트 주소로 쓴다. 호스트에는 접속하지 않는다.
 설정은 인벤토리 변수와 Environment로 넣는다(Semaphore 인벤토리는 static이다): `log_review_run_kind`, `log_review_signoff_roles`,
