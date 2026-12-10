@@ -14,10 +14,9 @@ ISMS-P 2.8.5 기준에 따라 Forgejo(Git 서버) 로그를 점검한다.
 from __future__ import annotations
 
 from collections.abc import Callable
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from typing import Any
 
-from ansible_collections.ppzxc.log_review.plugins.module_utils import collection
 from ansible_collections.ppzxc.log_review.plugins.module_utils.common import (
     FINDING_NOTE,
     GAP_NOTE,
@@ -29,7 +28,6 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.hours import (
     MINUTE,
     Calendar,
     cap_rows,
-    coverage,
     hour_of,
     kinds_label,
     minute_of,
@@ -40,14 +38,12 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.hours import (
 )
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
     AUTO,
-    FAILED,
     PARTIAL,
     UNAVAILABLE,
     VERDICT_CHECK,
     VERDICT_OK,
     failed,
     result,
-    split_summary,
 )
 
 FORGEJO = "forgejo"
@@ -71,8 +67,6 @@ FORGEJO_FORCE_PUSHES = "forgejo_force_pushes"
 FORGEJO_PUSH_MINUTELY = "forgejo_push_minutely"
 FORGEJO_REPO_CHANGES = "forgejo_repo_changes"
 FORGEJO_DAILY = "forgejo_daily"
-
-_COLLECTION = {FORGEJO: FORGEJO_DAILY}
 
 QUERIES: dict[str, list[dict[str, Any]]] = {
     "part4.unauthorized_access": [
@@ -187,7 +181,7 @@ def _format_timestamp(ts: int | None) -> str:
     """마이크로초 타임스탬프를 UTC ISO 문자열로 변환."""
     if ts is None:
         return ""
-    return datetime.fromtimestamp(ts / MICROSECONDS_PER_SECOND, tz=timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+    return datetime.fromtimestamp(ts / MICROSECONDS_PER_SECOND, tz=UTC).strftime("%Y-%m-%d %H:%M:%S UTC")
 
 
 def _finish(
