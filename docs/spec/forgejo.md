@@ -55,8 +55,8 @@ Forgejo HTTP access log가 `app_logs` 스트림에 `service_name = 'app-forgejo'
 ### HTTP Log 예시
 
 ```
-172.22.10.2 - forgejo-actions [08/Dec/2026:03:01:56 +0000] "POST /research-institute/idc-access/git-upload-pack HTTP/1.1" 200 252512 "" "git/2.56.1"
-172.22.10.2 - idc-ledger-bot [08/Dec/2026:03:01:27 +0000] "POST /research-institute/idc-access.git/git-receive-pack HTTP/1.1" 200 50 "" "git/2.54.0"
+192.0.2.1 - forgejo-actions [08/Dec/2026:03:01:56 +0000] "POST /research-institute/idc-access/git-upload-pack HTTP/1.1" 200 252512 "" "git/2.56.1"
+192.0.2.1 - idc-ledger-bot [08/Dec/2026:03:01:27 +0000] "POST /research-institute/idc-access.git/git-receive-pack HTTP/1.1" 200 50 "" "git/2.54.0"
 ```
 
 ### URL 패턴
