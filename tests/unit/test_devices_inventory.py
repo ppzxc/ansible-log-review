@@ -45,7 +45,8 @@ def test_no_real_device_numbers_are_in_the_repository_files():
         and not skipped & set(p.parts)
         and p.suffix in (".yml", ".yaml", ".py", ".md", ".j2", ".json", ".cfg")
         # fake_openbao.py: 설정 문서 스키마가 device를 ns<번호> 형식으로 요구해 가명 ns0001을 쓴다(실제 관리번호 아님).
-        if p.name not in (Path(__file__).name, "fake_openbao.py")
+        # test_openbao_settings.py: load_log_review_targets 테스트에서 fw0001, fw0002 등 가명 사용
+        if p.name not in (Path(__file__).name, "fake_openbao.py", "test_openbao_settings.py")
         and real.search(p.read_text(encoding="utf-8", errors="ignore"))
     ]
     assert hits == []

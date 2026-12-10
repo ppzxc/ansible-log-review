@@ -10,6 +10,7 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import Op
 from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import (
     config_problems,
     load_account_names,
+    load_log_review_targets,
     load_settings,
 )
 
@@ -182,3 +183,118 @@ def test_a_denied_endpoint_document_fails_instead_of_returning_no_addresses():
     with FakeOpenBao(_with_endpoints(), approle=True, deny=deny) as bao, pytest.raises(OpenBaoError) as err:
         load_settings(Reader({"addr": bao.url}, env=ENV), hosts=["host-a"])
     assert "inventory/assets/host-a/endpoints" in str(err.value) and "403" in str(err.value)
+
+
+# ============================================================================
+# load_log_review_targets tests - OpenBao KV의 Asset 문서에서 대상 읽기
+# ============================================================================
+
+
+def _with_log_review_targets() -> dict[str, Any]:
+    """log_review.enabled=true 인 Asset 문서가 있는 가짜 저장소."""
+    store = default_store()
+    store.update({
+        "inventory/config/log_review_assets": {
+            "assets": ["host-a", "host-b", "ns0001", "ns0002"]
+        },
+        # hosts (SERVER)
+        "inventory/assets/host-a": {
+            "type": "SERVER",
+            "log_review": {"enabled": True, "group": "host"},
+            "description": "App server A"
+        },
+        "inventory/assets/host-b": {
+            "type": "SERVER",
+            "log_review": {"enabled": True, "group": "host"},
+            "description": "App server B"
+        },
+        # firewalls (FIREWALL)
+        "inventory/assets/ns0001": {
+            "type": "FIREWALL",
+            "log_review": {"enabled": True, "group": "fortigate"},
+            "description": "Firewall ns0001"
+        },
+        "inventory/assets/ns0002": {
+            "type": "FIREWALL",
+            "log_review": {"enabled": True, "group": "fortigate"},
+            "description": "Firewall ns0002"
+        },
+        # disabled asset
+        "inventory/assets/host-c": {
+            "type": "SERVER",
+            "log_review": {"enabled": False, "group": "host"},
+            "description": "Disabled server"
+        },
+        # no log_review field - should be ignored
+        "inventory/assets/host-d": {
+            "type": "SERVER",
+            "description": "No log_review field"
+        },
+    })
+    return store
+
+
+def test_load_log_review_targets_reads_enabled_assets_from_openbao():
+    """log_review.enabled=true 인 Asset을 그룹별로 분류한다."""
+    with FakeOpenBao(_with_log_review_targets(), approle=True) as bao:
+        targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
+    
+    # hosts: host-a, host-b (type=SERVER, group=host)
+    assert sorted(targets["hosts"]) == ["host-a", "host-b"]
+    # fortigate: ns0380, ns0399 (type=FIREWALL, group=fortigate)
+    assert sorted(targets["fortigate"]) == ["ns0001", "ns0002"]
+    # devices = hosts + fortigate
+    assert sorted(targets["devices"]) == ["host-a", "host-b", "ns0001", "ns0002"]
+    # switch: none
+    assert targets["switch"] == []
+
+
+def test_load_log_review_targets_ignores_disabled_assets():
+    """log_review.enabled=false 인 Asset은 포함하지 않는다."""
+    with FakeOpenBao(_with_log_review_targets(), approle=True) as bao:
+        targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
+    
+    # host-c는 enabled=false 이므로 포함되지 않음
+    assert "host-c" not in targets["hosts"]
+    assert "host-c" not in targets["devices"]
+
+
+def test_load_log_review_targets_ignores_assets_without_log_review_field():
+    """log_review 필드가 없는 Asset은 포함하지 않는다."""
+    with FakeOpenBao(_with_log_review_targets(), approle=True) as bao:
+        targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
+    
+    # host-d는 log_review 필드가 없음
+    assert "host-d" not in targets["hosts"]
+
+
+def test_load_log_review_targets_returns_empty_when_no_assets_doc():
+    """자산 목록 문서가 없으면 빈 목록을 반환한다."""
+    store = default_store()
+    # log_review_assets 문서 없이
+    with FakeOpenBao(store, approle=True) as bao:
+        targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
+    
+    assert targets == {"hosts": [], "devices": [], "fortigate": [], "switch": [], "host": []}
+
+
+def test_load_log_review_targets_skips_invalid_asset_names():
+    """유효하지 않은 자산 이름은 건너뛴다."""
+    store = default_store()
+    store.update({
+        "inventory/config/log_review_assets": {
+            "assets": ["valid-host", "invalid-name!", "another-valid"]
+        },
+        "inventory/assets/valid-host": {
+            "type": "SERVER",
+            "log_review": {"enabled": True, "group": "host"}
+        },
+        "inventory/assets/another-valid": {
+            "type": "SERVER",
+            "log_review": {"enabled": True, "group": "host"}
+        },
+    })
+    with FakeOpenBao(store, approle=True) as bao:
+        targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
+    
+    assert sorted(targets["hosts"]) == ["another-valid", "valid-host"]

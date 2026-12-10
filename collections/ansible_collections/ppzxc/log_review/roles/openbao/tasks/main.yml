@@ -7,6 +7,7 @@
   block:
     - name: "[BAO-001] Read the Log Review settings from OpenBao (AppRole from the environment)"
       ansible.builtin.set_fact:
+        # hosts: Inventory 그룹 (fallback용). OpenBao KV에 log_review.enabled=true가 있으면 그걸로 대체됨.
         _log_review_bao: "{{ lookup('ppzxc.log_review.openbao_settings', config=log_review_openbao, hosts=_targets) }}"
       vars:
         _targets: >-
@@ -23,5 +24,7 @@
         log_review_mail_recipients: "{{ _log_review_bao.mail_recipients }}"
         log_review_asset_addresses: "{{ _log_review_bao.asset_addresses }}"
         log_review_account_names: "{{ _log_review_bao.account_names }}"
+        # collection_targets: OpenBao KV에서 읽은 대상 ( targets_from_openbao=true일 때)
+        log_review_collection_targets: "{{ _log_review_bao.collection_targets | default({}) }}"
         _log_review_bao: null
       no_log: true

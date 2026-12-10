@@ -146,6 +146,71 @@ def asset_addresses(reader: Reader, hosts: list[str]) -> dict[str, list[str]]:
     return out
 
 
+# Log Review 대상을 읽기 위한 KV 경로 목록 (모든 자산을遍历하기 위해)
+# 실제運用에서는 자산을 리스트로 관리하는 문서가 있다면 그걸を使う
+ASSET_LIST_DOC = "inventory/config/log_review_assets"
+
+
+def _load_asset_list(reader: Reader) -> list[str]:
+    """Log Review 대상 자산 목록을 가진 문서를 읽는다. 없으면 빈 목록."""
+    try:
+        doc = reader.read(ASSET_LIST_DOC, required=False)
+        return [str(h) for h in doc.get("assets", []) if _text(h)]
+    except OpenBaoError:
+        return []
+
+
+def load_log_review_targets(reader: Reader) -> dict[str, list[str]]:
+    """OpenBao KV의 Asset 문서에서 Log Review 대상을 읽는다.
+
+    ``inventory/assets/<name>`` 문서에서 ``log_review.enabled: true`` 인 자산을 찾고,
+    ``log_review.group``으로 분류한다.
+
+    반환: {"hosts": [...], "devices": [...], "fortigate": [...], "switch": [...], "host": [...]}
+    """
+    out: dict[str, list[str]] = {
+        "hosts": [],
+        "devices": [],
+        "fortigate": [],
+        "switch": [],
+        "host": [],
+    }
+
+    # 자산 목록 문서가 있으면 그걸 쓰고, 없으면 기본 자산 목록 사용
+    asset_list = _load_asset_list(reader)
+    if not asset_list:
+        # 기본: 모든 Asset 문서를読み込み 시도 (메타데이터 폴더利用が理想だが簡易実装)
+        # 실제로는 inventory/config/log_review_assets 문서에 자산 목록을 둬야 함
+        # 여기서는 빈 목록을 반환하고 inventory로 fallback
+        return out
+
+    for asset_name in asset_list:
+        if not ASSET_NAME.match(asset_name):
+            continue
+        try:
+            asset = reader.read(f"inventory/assets/{asset_name}", required=False)
+        except OpenBaoError:
+            continue
+
+        log_review = asset.get("log_review", {})
+        if not isinstance(log_review, dict):
+            continue
+        if not log_review.get("enabled", False):
+            continue
+
+        group = str(log_review.get("group", "host"))
+        out[group].append(asset_name)
+
+        # devices = fortigate + switch + host (모든 수집 대상)
+        if group in ("fortigate", "switch"):
+            out["devices"].append(asset_name)
+        else:
+            out["hosts"].append(asset_name)
+            out["devices"].append(asset_name)  # host도 devices에 포함
+
+    return out
+
+
 def load_settings(reader: Reader, hosts: list[str] | None = None) -> dict[str, Any]:
     """설정을 읽는다: ``openobserve``(url, org, ca_file, username, password), ``reference``, ``mail_recipients``, ``asset_addresses``."""
     service = _need(reader, SERVICE_DOC, ("url",))

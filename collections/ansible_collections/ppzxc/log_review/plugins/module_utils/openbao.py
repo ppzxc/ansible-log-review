@@ -51,7 +51,7 @@ def _check_config(config: Any) -> Mapping[str, Any]:
     leaked = sorted(str(k) for k in config if str(k).lower() in CREDENTIAL_KEYS)
     if leaked:
         raise OpenBaoError(
-            f"log_review_openbao에 인증 값 키 {leaked}를 둘 수 없습니다. AppRole 인증 값은 환경 변수"
+            f"log_review_openbao에 인증 값 키 {leaked}를 두 수 없습니다. AppRole 인증 값은 환경 변수"
             f" {ROLE_ENV}·{SECRET_ENV}로만 받습니다"
         )
     unknown = sorted(str(k) for k in config if k not in CONFIG_KEYS)
