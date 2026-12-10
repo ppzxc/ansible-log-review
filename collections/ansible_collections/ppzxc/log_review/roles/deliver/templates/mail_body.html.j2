@@ -42,7 +42,7 @@
         <div style="font-size:12px;font-weight:bold;color:#101828;padding-bottom:4px;">확인 필요 항목</div>
 {% if b.attention %}
 {% for a in b.attention %}
-        <div style="font-size:12px;color:#344054;line-height:1.6;"><span style="color:#b42318;">●</span> {{ a.no }}번 {{ a.title | e }}</div>
+        <div style="font-size:12px;color:#344054;line-height:1.6;"><span style="color:#b42318;">●</span> {{ a.title | e }}</div>
 {% endfor %}
 {% if b.attention_more %}
         <div style="font-size:12px;color:#667085;line-height:1.6;">외 {{ b.attention_more }}건은 첨부 보고서를 본다</div>
