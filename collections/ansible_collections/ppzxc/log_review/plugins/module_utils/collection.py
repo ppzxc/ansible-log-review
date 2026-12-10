@@ -58,7 +58,9 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORGEJO_DAILY,
             "size": 10000,
-            "sql": "SELECT host_name AS name, " + _DAY + 'FROM "app_logs" WHERE service_name = \'app-forgejo\' GROUP BY name, day',
+            "sql": "SELECT host_name AS name, "
+            + _DAY
+            + "FROM \"app_logs\" WHERE service_name = 'app-forgejo' GROUP BY name, day",
         },
     ]
 }
@@ -114,29 +116,27 @@ def judge_collection_gap(ctx: dict[str, Any]) -> dict[str, Any]:
     results, all_days = ctx["results"], ctx["period"]["days"]
     problems: list[str] = []
     rows: list[list[Any]] = []
+
+    # 호스트 수집 공백
     if hosts:
         r = results.get(HOSTS_DAILY) or {"ok": False, "error": "조회하지 않음"}
         if r["ok"]:
             rows += _gap_rows("호스트", hosts, _days_by_name(r["hits"]), all_days)
         else:
             problems.append(f"호스트 로그 {r['error']}")
+
+    # 장비 수집 공백
     if devices:
-        dev = [results.get(n) or {"ok": False, "error": "조회하지 않음"} for n in (SWITCH_DAILY, FORTIGATE_DAILY)]
-        bad = [r for r in dev if not r["ok"]]
-        if bad:
-            problems.append(f"장비 로그 {bad[0]['error']}")
-        else:
-            seen: dict[str, set[str]] = {}
-            for r in dev:
-                for name, days in _days_by_name(r["hits"]).items():
-                    seen.setdefault(name, set()).update(days)
-            rows += _gap_rows("장비", devices, seen, all_days)
+        rows, problems = _process_devices(results, devices, all_days, rows, problems)
+
+    # Forgejo 수집 공백
     if forgejo_instances:
         r = results.get(FORGEJO_DAILY) or {"ok": False, "error": "조회하지 않음"}
         if r["ok"]:
             rows += _gap_rows("Forgejo", forgejo_instances, _days_by_name(r["hits"]), all_days)
         else:
             problems.append(f"Forgejo 로그 {r['error']}")
+
     ctx["collection_gap"].update(r[1] for r in rows)
     # summary: Forgejo가 0개면 표시하지 않음
     summary = f"대상 호스트 {len(hosts)}대 · 장비 {len(devices)}대"
@@ -157,6 +157,27 @@ def judge_collection_gap(ctx: dict[str, Any]) -> dict[str, Any]:
         method=METHOD,
         criterion=CRITERION,
     )
+
+
+def _process_devices(
+    results: dict[str, Any],
+    devices: list[str],
+    all_days: list[str],
+    rows: list[list[Any]],
+    problems: list[str],
+) -> tuple[list[list[Any]], list[str]]:
+    """장비 수집 공백 처리."""
+    dev = [results.get(n) or {"ok": False, "error": "조회하지 않음"} for n in (SWITCH_DAILY, FORTIGATE_DAILY)]
+    bad = [r for r in dev if not r["ok"]]
+    if bad:
+        problems.append(f"장비 로그 {bad[0]['error']}")
+        return rows, problems
+    seen: dict[str, set[str]] = {}
+    for r in dev:
+        for name, days in _days_by_name(r["hits"]).items():
+            seen.setdefault(name, set()).update(days)
+    rows += _gap_rows("장비", devices, seen, all_days)
+    return rows, problems
 
 
 JUDGES = {ITEM: judge_collection_gap}

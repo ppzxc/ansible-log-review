@@ -3,6 +3,6 @@
 log_review_reference:
   normal_sources:
     - {address: 203.0.113.10, name: office}
-  # Forgejo 등록 개발자 목록 (예시)
+  # Forgejo 등록 개발자 목록
   forgejo_developers:
     - {repo: "research-institute/idc-access", users: ["idc-ledger-bot", "forgejo-actions"]}

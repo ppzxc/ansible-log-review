@@ -151,10 +151,10 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORGEJO_ACCESSES,
             "size": 50000,
-            "sql": f'SELECT host_name AS instance, body, '
+            "sql": f"SELECT host_name AS instance, body, "
             f"forgejo_user, forgejo_repo, forgejo_event, "
             f"{MINUTE} AS minute "
-            f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
+            f"FROM \"{STREAM}\" WHERE service_name = '{SERVICE}' "
             f"AND (body LIKE '%git-upload-pack%' OR forgejo_event = 'clone_fetch')",
         }
     ],
@@ -162,10 +162,10 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORGEJO_PUSHES,
             "size": 50000,
-            "sql": f'SELECT host_name AS instance, body, '
+            "sql": f"SELECT host_name AS instance, body, "
             f"forgejo_user, forgejo_repo, forgejo_event, "
             f"{HOUR} AS hour "
-            f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
+            f"FROM \"{STREAM}\" WHERE service_name = '{SERVICE}' "
             f"AND (body LIKE '%git-receive-pack%' OR forgejo_event = 'push')",
         }
     ],
@@ -173,10 +173,10 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
         {
             "name": FORGEJO_PUSH_MINUTELY,
             "size": 50000,
-            "sql": f'SELECT host_name AS instance, body, '
+            "sql": f"SELECT host_name AS instance, body, "
             f"forgejo_user, forgejo_event, "
             f"{MINUTE} AS minute "
-            f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
+            f"FROM \"{STREAM}\" WHERE service_name = '{SERVICE}' "
             f"AND (body LIKE '%git-receive-pack%' OR forgejo_event = 'push')",
         }
     ],
