@@ -44,7 +44,7 @@ Forgejo audit log 기능(issue #6982)이 구현되면 42, 44, 46번도 자동 �
 | `FGJ-005` | 45번은 같은 사용자가 `window_minutes`분 안에 `threshold`회 이상 push하면 확인 필요다 | `tests/unit/test_forgejo.py` |
 | `FGJ-006` | 46번은 `점검 불가(audit log 미지원)`다. Forgejo audit log 기능이 필요하다 | - |
 | `FGJ-007` | Forgejo 인스턴스 목록이 비었거나 설정이 없으면 모든 4부 항목은 `점검 불가(Forgejo 그룹 비어 있음)`다 | `tests/unit/test_forgejo.py` |
-| `FGJ-008` | `app_logs` 스트림이 없거나 `app-forgejo` 서비스 로그가 없으면 해당 항목은 `점검 불가(로그 스트림 없음)`다 | `tests/unit/test_forgejo.py` |
+| `FGJ-008` | app_logs 스트림이 없거나 app-forgejo 서비스 로그가 없으면 해당 항목은 점검 불가(로그 스트림 없음)다 | `tests/unit/test_forgejo.py` |
 | `FGJ-009` | 41, 43, 45번의 상태와 결과 표는 golden(샘플 출력)과 같다 | `tests/unit/test_forgejo_golden.py` |
 | `FGJ-010` | 수집 공백 Forgejo 인스턴스가 있으면 41, 43, 45번은 일부 자동이고 그 인스턴스를 요약에 적는다 | `tests/unit/test_forgejo.py` |
 
