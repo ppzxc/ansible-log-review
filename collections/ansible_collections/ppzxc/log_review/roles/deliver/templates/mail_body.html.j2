@@ -42,7 +42,7 @@
         <div style="font-size:12px;font-weight:bold;color:#101828;padding-bottom:4px;">확인 필요 항목</div>
 {% if b.attention %}
 {% for a in b.attention %}
-        <div style="font-size:12px;color:#344054;line-height:1.6;"><span style="color:#b42318;">●</span> {{ a.part }}부 {{ a.no }}번 {{ a.title | e }}</div>
+        <div style="font-size:12px;color:#344054;line-height:1.6;"><span style="color:#b42318;">●</span> {{ a.no }}번 {{ a.title | e }}</div>
 {% endfor %}
 {% if b.attention_more %}
         <div style="font-size:12px;color:#667085;line-height:1.6;">외 {{ b.attention_more }}건은 첨부 보고서를 본다</div>
@@ -51,11 +51,11 @@
         <div style="font-size:12px;color:#667085;">없음</div>
 {% endif %}
 {% if b.unchecked_part1 %}
-        <div style="font-size:11px;color:#667085;padding-top:6px;">점검하지 못한 1부 항목: {{ b.unchecked_part1 | join(', ') }}번</div>
+        <div style="font-size:11px;color:#667085;padding-top:6px;">점검하지 못한 항목: {{ b.unchecked_part1 | join(', ') }}번</div>
 {% endif %}
       </td>
       <td valign="top" width="50%" style="vertical-align:top;border:1px solid #eaecf0;padding:8px 10px;">
-        <div style="font-size:12px;font-weight:bold;color:#101828;padding-bottom:4px;">3부 로그 관리 상태</div>
+        <div style="font-size:12px;font-weight:bold;color:#101828;padding-bottom:4px;">로그 관리 상태</div>
 {% for i in b.part3 %}
         <div style="font-size:12px;color:#344054;line-height:1.6;">{{ i.no }}. {{ i.title | e }} <b style="color:{{ color.get(i.status, '#667085') }};">{{ i.status_label | e }}</b></div>
 {% else %}
@@ -71,7 +71,7 @@
 {% endif %}
     <b>원본 보관</b> {{ d.archive | e }}
   </td></tr>
-  <tr><td style="padding:6px 20px 12px 20px;font-size:11px;color:#667085;">이 메일은 로그 점검(읽기 전용)이 자동으로 보냈습니다. 항목별 근거는 첨부 보고서를 봅니다. 첨부의 SHA-256이 보관 원본과 같은지 확인할 수 있습니다. 보고서의 최종 판정·소견·조치 칸과 서명란은 비어 있습니다.</td></tr>
+  <tr><td style="padding:6px 20px 12px 20px;font-size:11px;color:#667085;">이 메일은 로그 점검(읽기 전용)이 자동으로 보냈습니다. 항목별 근거는 첨부 보고서를 봅니다. 첨부의 SHA-256이 보관 원본과 같은지 확인할 수 있습니다. 보고서의 서명란은 비어 있습니다.</td></tr>
 </table>
 </body>
 </html>

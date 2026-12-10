@@ -80,7 +80,7 @@ def test_the_five_item_statuses_are_in_the_model_legend_and_counts():
     labels = ["자동 점검", "일부 자동", "사람 대조", "점검 불가", "조회 실패"]
     assert [c["label"] for c in m["counts"]] == labels
     assert [x["label"] for x in m["status_legend"]] == labels
-    assert sum(c["count"] for c in m["counts"]) == 19 + 9 + 6
+    assert sum(c["count"] for c in m["counts"]) == 19 + 9 + 6 + 6  # 1부(19) + 2부(9) + 3부(6) + 4부(6)
 
 
 @pytest.mark.spec("RPT-006")

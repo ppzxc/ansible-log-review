@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 {#- Log Review Report A4. log_review_model을 그리기만 한다. 항목 순서·상태·사유·판정은 plugins/module_utils/가 정한다.
-    첫 장은 대시보드와 3단 서명란이 A4 한 장에 같이 있다(마지막 쪽 결재란은 없다).
-    항목은 모두 같은 틀(상태·점검 방법·판정 기준·결과 표·사람이 쓰는 칸)로 그린다: 판정이 늘어도 이 파일은 바뀌지 않는다.
-    외부 리소스 없음(시스템 폰트). 최종 판정·소견·조치·서명란은 언제나 빈 칸이다. -#}
+    첫 장은 대시보드 요약과 3단 서명란이 A4 한 장에 같이 있다.
+    항목은 모두 같은 틀(상태·점검 방법·판정 기준·결과 표)로 그린다: 판정이 늘어도 이 파일은 바뀌지 않는다.
+    외부 리소스 없음(시스템 폰트). 서명란은 언제나 빈 칸이다. -#}
 {%- set m = log_review_model -%}
 {%- macro cell(v) -%}
 {%- if v is string or v is number -%}{{ v | e }}{%- else -%}<ul class="dt{{ ' many' if v | length > 8 else '' }}">{% for x in v %}<li>{{ x | e }}</li>{% endfor %}</ul>{%- endif -%}
@@ -39,10 +39,6 @@
 {%- endif %}
   </div>
 {%- endfor %}
-  <table class="human2{{ ' ok-small' if i.verdict == '이상 없음' else '' }}">
-    <tr><th>최종 판정</th><th>점검자 소견</th><th>조치 내역</th></tr>
-    <tr><td class="final-verdict">{{ i.final_verdict | e }}</td><td class="remarks">{{ i.remarks | e }}</td><td class="action">{{ i.action | e }}</td></tr>
-  </table>
 </section>
 {%- endmacro -%}
 <html lang="ko">
@@ -80,8 +76,6 @@
   .dash h3 { margin:3.5mm 0 1mm; font-size:10pt; }
   .dash td.n { width:14mm; text-align:center; white-space:nowrap; }
   .foot { font-size:7.5pt; color:var(--mute); margin-top:3mm; border-top:1px solid var(--line); padding-top:1.5mm; }
-  table.human2 th { text-align:center; font-size:8pt; } table.human2 td { height:14mm; } table.human2.ok-small td { height:7mm; }
-  table.human2 th:nth-child(1), table.human2 td:nth-child(1) { width:26mm; } table.human2 th:nth-child(3), table.human2 td:nth-child(3) { width:42mm; }
   ul.sum { margin:1mm 0 0; padding-left:5mm; font-size:8.5pt; }
   ul.dt { margin:0; padding-left:4mm; } ul.dt li { white-space:nowrap; } ul.dt.many { columns:3; column-gap:4mm; }
   td.nodata { color:var(--mute); font-size:8pt; } sup { font-size:6.5pt; color:var(--mute); }
@@ -112,10 +106,10 @@
     </div>
     <h3>확인이 필요한 항목 (점검 결과 '확인 필요')</h3>
     <table class="rows keep">
-      <thead><tr><th style="width:14mm">부·번호</th><th style="width:60mm">항목</th><th>요약</th></tr></thead>
+      <thead><tr><th style="width:12mm">번호</th><th style="width:62mm">항목</th><th>요약</th></tr></thead>
       <tbody>
 {%- for a in m.dashboard.attention[:m.dashboard.attention_limit] %}
-        <tr><td class="n">{{ a.part }}부 {{ a.no }}</td><td>{{ a.title | e }}</td><td class="small">{{ a.summary | truncate(m.dashboard.summary_limit, True, '…') | e }}</td></tr>
+        <tr><td class="n">{{ a.no }}</td><td>{{ a.title | e }}</td><td class="small">{{ a.summary | truncate(m.dashboard.summary_limit, True, '…') | e }}</td></tr>
 {%- endfor %}
 {%- if m.dashboard.attention | length > m.dashboard.attention_limit %}
         <tr><td colspan="3" class="mute">외 {{ m.dashboard.attention | length - m.dashboard.attention_limit }}건은 본문을 본다</td></tr>
@@ -124,7 +118,7 @@
 {%- endif %}
       </tbody>
     </table>
-    <h3>3부 로그 관리 상태</h3>
+    <h3>로그 관리 상태</h3>
     <table class="rows keep">
       <tbody>
 {%- for i in m.dashboard.part3 %}
@@ -133,7 +127,7 @@
       </tbody>
     </table>
     <p class="small">{{ m.dashboard.previous_signed | e }}</p>
-    <h3>점검하지 못한 항목 (1부)</h3>
+    <h3>점검하지 못한 항목</h3>
     <p class="small">{{ (m.dashboard.unchecked_part1 | join(', ') ~ '번') if m.dashboard.unchecked_part1 else '없음' }} — 사유는 각 항목 상태 줄에 있다. '점검 불가'는 이상 없음이 아니다.</p>
   </div>
   <table class="sign">
@@ -144,7 +138,7 @@
       <tr>{% for a in m.signoff %}<td class="sign-date" data-label="일자">{{ a.date | e }}</td>{% endfor %}</tr>
     </tbody>
   </table>
-  <p class="foot">자동 판정은 초안이다. 최종 판정·점검자 소견·조치 내역은 점검자가 쓰고, 이 쪽에서 {{ m.signoff | map(attribute='role') | map('e') | join(' → ') }} 순으로 서명한다. 점검할 수 없는 항목은 빼지 않고 "점검 불가"와 사유로, 조회가 실패한 항목은 "조회 실패"로 남긴다.</p>
+  <p class="foot">자동 판정은 초안이다. 최종 판정은 점검자가 확인 후 {{ m.signoff | map(attribute='role') | map('e') | join(' → ') }} 순으로 서명한다. 점검할 수 없는 항목은 빼지 않고 "점검 불가"와 사유로, 조회가 실패한 항목은 "조회 실패"로 남긴다.</p>
 </section>
 <div class="pb"></div>
   <section class="guide keep">
@@ -152,27 +146,27 @@
     <div class="legend small"><b>상태 읽는 법</b>
 {%- for l in m.status_legend %} · <span class="tag st-{{ l.key }}">{{ l.label | e }}</span> {{ l.meaning | e }}{% endfor %}</div>
     <table class="rows parts"><tbody>
-      <tr><th style="width:26mm">1부 (19개 항목)</th><td style="width:34mm">서버·장비 로그 점검</td><td>서버와 장비가 남긴 로그에서 이상 행위(로그인 실패 반복, 업무시간 밖 접속, 접속 위치 이상 등)를 찾는다. 서버가 자동으로 집계해 점검한다. 애플리케이션 기록이 필요한 항목은 빼지 않고 "점검 불가"와 사유로 남긴다.</td></tr>
-      <tr><th>2부 (9개 항목)</th><td>방화벽 설정 점검</td><td>로그가 아니라 방화벽 정책 자체가 적절한지(안 쓰는 정책, 과다 허용, 중복 등) 본다. 지금은 자동 점검이 없어 점검자가 방화벽 화면에서 직접 보고 기입한다.</td></tr>
-      <tr><th>3부 (6개 항목)</th><td>로그 관리 상태</td><td>로그가 빠짐없이 쌓이고 보존되는지(로그가 없는 날, 보존 기간, 시각 동기, 백업, 알림 이력, 전월 서명본)를 본다. 회사 양식에는 없고 이 보고서가 더한 부분이다.</td></tr>
-      <tr><th>항목별 칸</th><td>사람이 쓰는 칸</td><td>각 항목 아래의 최종 판정·점검자 소견·조치 내역은 점검자가 직접 쓴다(서명이 아니다). 서명은 첫 장 서명란에서 한 번만 받는다.</td></tr>
+      <tr><th style="width:26mm">로그 검토 (1~19번)</th><td style="width:34mm">서버·장비 로그 점검</td><td>서버와 장비가 남긴 로그에서 이상 행위(로그인 실패 반복, 업무시간 밖 접속, 접속 위치 이상 등)를 찾는다. 서버가 자동으로 집계해 점검한다. 애플리케이션 기록이 필요한 항목은 빼지 않고 "점검 불가"와 사유로 남긴다.</td></tr>
+      <tr><th>방화벽 정책 검토 (21~29번)</th><td>방화벽 설정 점검</td><td>로그가 아니라 방화벽 정책 자체가 적절한지(안 쓰는 정책, 과다 허용, 중복 등) 본다. 지금은 자동 점검이 없어 점검자가 방화벽 화면에서 직접 보고 기입한다.</td></tr>
+      <tr><th>로그 관리 상태 (31~36번)</th><td>로그 관리 점검</td><td>로그가 빠짐없이 쌓이고 보존되는지(로그가 없는 날, 보존 기간, 시각 동기, 백업, 알림 이력, 전월 서명본)를 본다. 회사 양식에는 없고 이 보고서가 더한 부분이다.</td></tr>
+      <tr><th>코드 저장소 검토 (41~46번)</th><td>Forgejo 로그 점검</td><td>ISMS-P 2.8.5(소스 프로그램 관리) 기준에 따라 Git 서버 로그를 점검한다. 비인가자 접근·권한 변경·업무시간 외 push·강제 push·과도한 push·저장소 삭제를 감지한다.</td></tr>
     </tbody></table>
-    <p class="foot">※ 1부 1~19번, 2부 1~9번은 회사 '로그·보안정책 검토결과 대장' 양식의 항목 번호다. 그 양식이 ISMS-P 2.9.5(로그 및 접속기록 점검) 인증기준을 회사 업무로 풀어 정한 점검 항목이며, 이 보고서는 그 순서와 문구를 그대로 따른다. 3부는 양식에 없는 로그 관리 상태(ISMS-P 2.9.4·2.9.6)를 더한 것이다.</p>
+    <p class="foot">※ 1~19번은 회사 '로그·보안정책 검토결과 대장' 양식의 로그 검토 항목, 21~29번은 방화벽 정책 검토 항목이다. ISMS-P 2.9.5(로그 및 접속기록 점검) 인증기준을 회사 업무로 풀어 정한 점검 항목이며, 이 보고서는 그 순서와 문구를 그대로 따른다. 31~36번은 양식에 없는 로그 관리 상태(ISMS-P 2.9.4·2.9.6)를 더한 것이다.</p>
   </section>
 {%- if m.criteria %}
   <div class="criteria">
     <h3>이번 자동 점검에 쓴 기준</h3>
     <table class="rows">
-      <tbody>{% for c in m.criteria %}<tr><th>{{ c.part }}부 {{ c.no }}번 {{ c.title | e }}</th><td>{{ c.criterion | e }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for c in m.criteria %}<tr><th>{{ c.no }}번 {{ c.title | e }}</th><td>{{ c.criterion | e }}</td></tr>{% endfor %}</tbody>
     </table>
   </div>
 {%- endif %}
-  <h2>1부 로그 검토 (19개 항목)</h2>
+  <h2>로그 검토</h2>
 {%- for i in m.part1 %}
 {{ item_block(i) }}
 {%- endfor %}
 
-  <h2 class="pb">2부 보안시스템 정책 적정성 검토 (9개 항목)</h2>
+  <h2 class="pb">방화벽 정책 적정성 검토</h2>
   <p class="small mute">방화벽 정책 자체를 읽는 Security Policy Review다(로그 검토가 아니다). 지금은 점검자가 채우는 빈 표다.</p>
   <table class="policy">
     <thead><tr><th style="width:8mm">No</th><th>검토 항목</th><th style="width:22mm">해당 정책 수</th><th style="width:22mm">최종 판정</th><th>점검자 소견</th><th>조치 내역</th></tr></thead>
@@ -184,8 +178,14 @@
   </table>
   <p class="small mute">점검 방법: {{ (m.part2 | first).method | e if m.part2 else '-' }} · 상태: {{ (m.part2 | first).status_label | e if m.part2 else '-' }}</p>
 
-  <h2 class="pb">3부 로그 관리 상태</h2>
+  <h2 class="pb">로그 관리 상태</h2>
 {%- for i in m.part3 %}
+{{ item_block(i) }}
+{%- endfor %}
+
+  <h2 class="pb">코드 저장소 로그 검토</h2>
+  <p class="small mute">ISMS-P 2.8.5(소스 프로그램 관리) 기준에 따른 Forgejo(Git 서버) 로그 점검. 비인가자 접근·권한 변경·업무시간 외 접근·강제 push·과도한 push·저장소 삭제를 감지한다.</p>
+{%- for i in m.part4 %}
 {{ item_block(i) }}
 {%- endfor %}
 

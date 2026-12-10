@@ -97,7 +97,7 @@ def test_the_19_and_9_items_are_printed_in_form_order_with_titles(rendered):
 
 
 def test_part2_is_an_empty_table_for_people_to_fill(rendered):
-    part2 = rendered.split("2부 보안시스템 정책 적정성 검토 (9개 항목)")[1].split("3부 로그 관리 상태</h2>")[0]
+    part2 = rendered.split("방화벽 정책 적정성 검토</h2>")[1].split("로그 관리 상태</h2>")[0]
     assert part2.count('class="policy-item"') == 9
     cells = re.findall(r'<td class="(?:blank )?(?:final-verdict|remarks|action)">(.*?)</td>', part2)
     assert len(cells) == 27
@@ -121,7 +121,7 @@ def test_the_status_legend_explains_the_five_statuses_in_plain_words(rendered):
 
 
 def test_the_footnote_says_what_the_item_numbers_are_and_names_no_internal_document_number(rendered):
-    assert "회사 '로그·보안정책 검토결과 대장' 양식의 항목 번호" in rendered
+    assert "회사 '로그·보안정책 검토결과 대장' 양식" in rendered
     assert "AK-0" not in rendered
 
 

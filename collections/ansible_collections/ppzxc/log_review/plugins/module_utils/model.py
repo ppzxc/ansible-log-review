@@ -1,4 +1,4 @@
-"""Log Review Report 보고서 모델: 머리·1부(19)·2부(9)·3부(6).
+"""Log Review Report 보고서 모델: 머리·1부(19)·2부(9)·3부(6)·4부(6).
 
 판정은 모두 ``queries.JUDGE_MODULES``의 ``JUDGES = {항목 key: 함수}``에 있다. 판정 함수는 ``judge(ctx)``이고
 ``items.result(...)``로 만든 dict를 돌려준다. ``ctx``: ``period``, ``results``({조회 이름: {'ok', 'hits', 'error'}}),
@@ -20,6 +20,7 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
     PART1,
     PART2,
     PART3,
+    PART4,
     PARTIAL,
     REFS,
     STATUS_LABELS,
@@ -125,8 +126,9 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
     part3 = [_evaluate(d, 3, ctx, errors) for d in PART3]
     part1 = [_evaluate(d, 1, ctx, errors) for d in PART1]
     part2 = [_evaluate(d, 2, ctx, errors) for d in PART2]
+    part4 = [_evaluate(d, 4, ctx, errors) for d in PART4]
     counts = dict.fromkeys(STATUSES, 0)
-    for item in part1 + part2 + part3:
+    for item in part1 + part2 + part3 + part4:
         counts[item["status"]] += 1
     targets = settings.get("collection_targets") or {}
     numbers: dict[str, int] = {}  # 각주 키 → 번호(보고서에서 처음 쓰인 순서)
@@ -135,7 +137,7 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
         return [numbers.setdefault(k, len(numbers) + 1) for k in keys]
 
     source_refs = number(["readonly"])
-    for item in part1 + part2 + part3:
+    for item in part1 + part2 + part3 + part4:
         item["refs"] = number(REFS.get(item["key"], []))
     footnotes = [{"n": n, "text": FOOTNOTES[k]} for k, n in sorted(numbers.items(), key=lambda kv: kv[1])]
     roles = signoff_roles(meta.get("signoff_roles"))
@@ -157,7 +159,7 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
         # 머리에 모아 찍는 판정 기준: 이번에 자동으로 판정한 항목만. 항목별 '기준' 행은 그대로 둔다.
         "criteria": [
             {"part": i["part"], "no": i["no"], "key": i["key"], "title": i["title"], "criterion": i["criterion"]}
-            for i in part1 + part2 + part3
+            for i in part1 + part2 + part3 + part4
             if i["status"] in (AUTO, PARTIAL) and i["criterion"]
         ],
         # 첫 장: 대시보드(상태 카드, 확인 필요 항목, 3부 상태, 점검하지 못한 1부 항목)와 서명란이 A4 한 장에 같이 들어간다.
@@ -167,7 +169,7 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
             "summary_limit": SUMMARY_CHARS,
             "attention": [
                 {"part": i["part"], "no": i["no"], "title": i["title"], "summary": " / ".join(i["summary_lines"])}
-                for i in part1 + part3
+                for i in part1 + part3 + part4
                 if i["verdict"] == VERDICT_CHECK
             ],
             "part3": [
@@ -188,5 +190,6 @@ def build_model(results: dict[str, Any] | None, meta: dict[str, Any] | None) -> 
         "part1": part1,
         "part2": part2,
         "part3": part3,
+        "part4": part4,
         "errors": errors,
     }

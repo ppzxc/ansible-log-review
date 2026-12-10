@@ -24,7 +24,11 @@
           {%- if from_openbao and (from_openbao.hosts | length > 0 or from_openbao.devices | length > 0) -%}
           {{ from_openbao }}
           {%- else -%}
-          {{ {'hosts': groups['log_review_hosts'] | default([]), 'devices': (groups['log_review_fortigate'] | default([])) + (groups['log_review_switches'] | default([]))} }}
+          {{ {
+              'hosts': groups['log_review_hosts'] | default([]),
+              'devices': (groups['log_review_fortigate'] | default([]))
+                         + (groups['log_review_switches'] | default([]))
+            } }}
           {%- endif -%}
         _fortigate: >-
           {%- set from_openbao = log_review_collection_targets | default({}, true) -%}
