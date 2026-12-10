@@ -1,11 +1,13 @@
 """3부 1번 수집 공백(원본 host_audit_log_review_collection).
 
-수집 대상 호스트·장비 중 점검 기간에 로그가 하루도 없거나(전월 로그 없음) 중간에 하루 이상 비는(끊김) 것을 찾는다.
+수집 대상 호스트·장비·Forgejo 인스턴스 중 점검 기간에 로그가 하루도 없거나(전월 로그 없음) 중간에 하루 이상 비는(끊김) 것을 찾는다.
 - 호스트: ``system_logs``의 ``host_name``(인벤토리 호스트명 = 관리번호)별 KST 일자 건수.
 - 장비: 스위치(``system_logs``)와 FortiGate(``security_logs``)의 ``coalesce(device_id, device_name)``별 일자 건수.
   두 스트림 중 어디든 있으면 그날은 수집된 것이다.
+- Forgejo: ``app_logs``의 ``host_name``(인스턴스 관리번호)별 일자 건수 (service_name = 'app-forgejo').
 수집 대상은 ``settings['collection_targets']``(``{'hosts': [...], 'devices': [...]}``)이고 인벤토리 그룹에서 온다.
-공백 이름 집합은 ``ctx['collection_gap']``에 남아 1부 판정이 '이상 없음'으로 단정하지 않게 한다.
+Forgejo 인스턴스는 ``settings['forgejo']['instances']``에서 온다.
+공백 이름 집합은 ``ctx['collection_gap']``에 남아 1부·4부 판정이 '이상 없음'으로 단정하지 않게 한다.
 """
 
 from __future__ import annotations
@@ -27,6 +29,7 @@ ITEM = "part3.collection_gap"
 HOSTS_DAILY = "collection_hosts_daily"
 SWITCH_DAILY = "collection_switch_daily"
 FORTIGATE_DAILY = "collection_fortigate_daily"
+FORGEJO_DAILY = "forgejo_daily"
 # 일자별 집계라 행 수는 (대상 수 x 31)이다. 한도에 닿으면 조회 실패가 된다(normalize_results).
 _SIZE = 20000
 
@@ -51,6 +54,11 @@ QUERIES: dict[str, list[dict[str, Any]]] = {
             "sql": "SELECT coalesce(device_id, device_name) AS name, "
             + _DAY
             + "FROM \"security_logs\" WHERE service_name = 'fortigate-syslog' GROUP BY name, day",
+        },
+        {
+            "name": FORGEJO_DAILY,
+            "size": 10000,
+            "sql": "SELECT host_name AS name, " + _DAY + 'FROM "app_logs" WHERE service_name = \'app-forgejo\' GROUP BY name, day',
         },
     ]
 }
@@ -99,7 +107,9 @@ def judge_collection_gap(ctx: dict[str, Any]) -> dict[str, Any]:
     targets = ctx["settings"].get("collection_targets") or {}
     hosts = [str(h) for h in (targets.get("hosts") or [])]
     devices = [str(d) for d in (targets.get("devices") or [])]
-    if not hosts and not devices:
+    forgejo_cfg = ctx["settings"].get("forgejo") or {}
+    forgejo_instances = [str(i) for i in (forgejo_cfg.get("instances") or [])]
+    if not hosts and not devices and not forgejo_instances:
         return unavailable("수집 대상 목록 없음")
     results, all_days = ctx["results"], ctx["period"]["days"]
     problems: list[str] = []
@@ -121,8 +131,18 @@ def judge_collection_gap(ctx: dict[str, Any]) -> dict[str, Any]:
                 for name, days in _days_by_name(r["hits"]).items():
                     seen.setdefault(name, set()).update(days)
             rows += _gap_rows("장비", devices, seen, all_days)
+    if forgejo_instances:
+        r = results.get(FORGEJO_DAILY) or {"ok": False, "error": "조회하지 않음"}
+        if r["ok"]:
+            rows += _gap_rows("Forgejo", forgejo_instances, _days_by_name(r["hits"]), all_days)
+        else:
+            problems.append(f"Forgejo 로그 {r['error']}")
     ctx["collection_gap"].update(r[1] for r in rows)
-    summary = f"대상 호스트 {len(hosts)}대 · 장비 {len(devices)}대 중 공백 {len(rows)}"
+    # summary: Forgejo가 0개면 표시하지 않음
+    summary = f"대상 호스트 {len(hosts)}대 · 장비 {len(devices)}대"
+    if forgejo_instances:
+        summary += f" · Forgejo {len(forgejo_instances)}개"
+    summary += f" 중 공백 {len(rows)}"
     columns = COLUMNS if rows else []
     if problems:
         out = failed("; ".join(problems))

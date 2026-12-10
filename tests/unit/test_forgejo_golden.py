@@ -1,6 +1,7 @@
-"""Forgejo 로그 검토(4부 41~46번) golden 테스트.
+"""Forgejo 로그 검토(4부 41, 43, 45번) golden 테스트.
 
 실제 OpenObserve 로그를 모방한 데이터로 판정 결과가 기대한 대로 나오는지 검증한다.
+42, 44, 46번은 Forgejo audit log 미지원으로 점검 불가다.
 """
 
 from __future__ import annotations
@@ -68,68 +69,27 @@ def test_forgejo_golden_unauthorized_access():
     assert any("charlie" in str(row) for row in r["rows"])
 
 
-@pytest.mark.spec("FGJ-009")
-def test_forgejo_golden_permission_change():
-    """42번: 저장소 권한 변경 golden 테스트."""
+@pytest.mark.spec("FGJ-002")
+def test_forgejo_golden_permission_change_unavailable():
+    """42번: 저장소 권한 변경 - audit log 미지원으로 점검 불가."""
     ctx = {
-        "results": {
-            forgejo.FORGEJO_PERMISSIONS: {
-                "ok": True,
-                "hits": [
-                    {
-                        "instance": "git001",
-                        "actor": "admin",
-                        "repo": "team/backend",
-                        "body": "added write for bob",
-                        "minute": "2026-10-15 10:00",
-                    },
-                    {
-                        "instance": "git001",
-                        "actor": "admin",
-                        "repo": "team/backend",
-                        "body": "removed charlie",
-                        "minute": "2026-10-20 14:00",
-                    },
-                ],
-            },
-            forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
-        },
         "settings": {"forgejo": {"instances": ["git001"]}},
         "collection_gap": set(),
         "period": {"days": ["2026-10-01", "2026-10-31"], "month": "2026-10"},
     }
     r = forgejo.judge_permission_change(ctx)
-    assert r["status"] == "auto"
-    assert r["verdict"] == "확인 필요"
-    assert len(r["rows"]) == 2
+    assert r["status"] == "unavailable"
+    assert forgejo.AUDIT_NOT_SUPPORTED in r["reason"]
 
 
-@pytest.mark.spec("FGJ-009")
-def test_forgejo_golden_force_push():
-    """44번: 강제 push golden 테스트."""
+@pytest.mark.spec("FGJ-004")
+def test_forgejo_golden_force_push_unavailable():
+    """44번: 강제 push - audit log 미지원으로 점검 불가."""
     ctx = {
-        "results": {
-            forgejo.FORGEJO_FORCE_PUSHES: {
-                "ok": True,
-                "hits": [
-                    {
-                        "instance": "git001",
-                        "user": "alice",
-                        "repo": "team/backend",
-                        "ref_name": "refs/heads/main",
-                        "old_commit": "abc123def456",
-                        "new_commit": "fed456abc123",
-                        "_timestamp": 1729000000000000,
-                    },
-                ],
-            },
-            forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
-        },
         "settings": {"forgejo": {"instances": ["git001"]}},
         "collection_gap": set(),
         "period": {"days": ["2026-10-01", "2026-10-31"], "month": "2026-10"},
     }
     r = forgejo.judge_force_push(ctx)
-    assert r["status"] == "auto"
-    assert r["verdict"] == "확인 필요"
-    assert r["summary"] == "강제 push 1건(기존 이력 덮어쓰기 위험)"
+    assert r["status"] == "unavailable"
+    assert forgejo.AUDIT_NOT_SUPPORTED in r["reason"]

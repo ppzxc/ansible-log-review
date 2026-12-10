@@ -2,13 +2,14 @@
 
 ISMS-P 2.8.5 기준에 따라 Forgejo(Git 서버) 로그를 점검한다.
 - 41번: 미등록 사용자 저장소 접근 (clone/fetch/pull)
-- 42번: 저장소 권한 변경 이력
+- 42번: 저장소 권한 변경 이력 (audit log 미지원)
 - 43번: 업무시간 외 소스코드 push/merge
-- 44번: 강제 push(force push) 감지
+- 44번: 강제 push(force push) 감지 (audit log 미지원)
 - 45번: 짧은 시간 과도한 push
-- 46번: 저장소 삭제·이름 변경
+- 46번: 저장소 삭제·이름 변경 (audit log 미지원)
 
-엔진: `plugins/module_utils/forgejo.py`. OpenObserve `forgejo_logs` 스트림을 조회한다.
+엔진: `plugins/module_utils/forgejo.py`. OpenObserve `app_logs` 스트림을 조회한다.
+Forgejo HTTP access log를 파싱하여 Git 이벤트를 감지한다.
 """
 
 from __future__ import annotations
@@ -50,7 +51,9 @@ FORGEJO = "forgejo"
 NOT_CONFIGURED = "Forgejo 그룹 비어 있음"
 NO_STREAM = "로그 스트림 없음"
 NO_DEVELOPERS = "등록된 개발자 목록 없음"
-STREAM = "forgejo_logs"
+AUDIT_NOT_SUPPORTED = "audit log 미지원"
+STREAM = "app_logs"
+SERVICE = "app-forgejo"
 
 # 과도한 push 기본 임곗값
 DEFAULT_PUSH_THRESHOLD = 10
@@ -61,82 +64,51 @@ MICROSECONDS_PER_SECOND = 1_000_000
 
 # 조회 이름
 FORGEJO_ACCESSES = "forgejo_accesses"
-FORGEJO_PERMISSIONS = "forgejo_permissions"
 FORGEJO_PUSHES = "forgejo_pushes"
-FORGEJO_FORCE_PUSHES = "forgejo_force_pushes"
 FORGEJO_PUSH_MINUTELY = "forgejo_push_minutely"
-FORGEJO_REPO_CHANGES = "forgejo_repo_changes"
 FORGEJO_DAILY = "forgejo_daily"
+
+# HTTP log에서 저장소 추출용 정규식 패턴
+# URL: /owner/repo.git/git-upload-pack 또는 /owner/repo/git-upload-pack
+REPO_PATTERN = r"/([^/]+/[^/.]+)(?:\.git)?/(?:git-upload-pack|git-receive-pack)"
 
 QUERIES: dict[str, list[dict[str, Any]]] = {
     "part4.unauthorized_access": [
         {
             "name": FORGEJO_ACCESSES,
             "size": 50000,
-            "sql": f"SELECT host_name AS instance, user_name AS user, repo_name AS repo, "
+            "sql": f"SELECT host_name AS instance, "
+            f"regexp_matches(body, '^(\\\\S+) -(\\\\S+)- ', 'g')[2] AS user, "
+            f"regexp_matches(body, '{REPO_PATTERN}', 'g')[1] AS repo, "
             f"{MINUTE} AS minute, count(*) AS count "
-            f'FROM "{STREAM}" WHERE event_name IN ("git.clone", "git.fetch", "git.pull") '
+            f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
+            f"AND body LIKE '%git-upload-pack%' "
             f"GROUP BY instance, user, repo, minute",
-        }
-    ],
-    "part4.permission_change": [
-        {
-            "name": FORGEJO_PERMISSIONS,
-            "size": 20000,
-            "sql": f"SELECT host_name AS instance, user_name AS actor, repo_name AS repo, "
-            f"body, {MINUTE} AS minute "
-            f'FROM "{STREAM}" WHERE event_name IN ("repo.add_collaborator", "repo.remove_collaborator", '
-            f'"repo.change_collaborator_access") '
-            f"ORDER BY _timestamp",
         }
     ],
     "part4.off_hours_push": [
         {
             "name": FORGEJO_PUSHES,
             "size": 50000,
-            "sql": f"SELECT host_name AS instance, user_name AS user, repo_name AS repo, "
-            f"ref_name AS branch, {HOUR} AS hour, count(*) AS count "
-            f'FROM "{STREAM}" WHERE event_name = "git.push" '
-            f"GROUP BY instance, user, repo, branch, hour",
-        }
-    ],
-    "part4.force_push": [
-        {
-            "name": FORGEJO_FORCE_PUSHES,
-            "size": 20000,
-            "sql": f"SELECT host_name AS instance, user_name AS user, repo_name AS repo, "
-            f"ref_name AS branch, old_commit, new_commit, _timestamp "
-            f'FROM "{STREAM}" WHERE event_name = "git.push" AND forced = true '
-            f"ORDER BY _timestamp",
+            "sql": f"SELECT host_name AS instance, "
+            f"regexp_matches(body, '^(\\\\S+) -(\\\\S+)- ', 'g')[2] AS user, "
+            f"regexp_matches(body, '{REPO_PATTERN}', 'g')[1] AS repo, "
+            f"{HOUR} AS hour, count(*) AS count "
+            f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
+            f"AND body LIKE '%git-receive-pack%' "
+            f"GROUP BY instance, user, repo, hour",
         }
     ],
     "part4.push_burst": [
         {
             "name": FORGEJO_PUSH_MINUTELY,
             "size": 50000,
-            "sql": f"SELECT host_name AS instance, user_name AS user, "
+            "sql": f"SELECT host_name AS instance, "
+            f"regexp_matches(body, '^(\\\\S+) -(\\\\S+)- ', 'g')[2] AS user, "
             f"{MINUTE} AS minute, count(*) AS pushes "
-            f'FROM "{STREAM}" WHERE event_name = "git.push" '
+            f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
+            f"AND body LIKE '%git-receive-pack%' "
             f"GROUP BY instance, user, minute",
-        }
-    ],
-    "part4.repo_deletion": [
-        {
-            "name": FORGEJO_REPO_CHANGES,
-            "size": 10000,
-            "sql": f"SELECT host_name AS instance, user_name AS actor, repo_name AS repo, "
-            f"event_name, _timestamp "
-            f'FROM "{STREAM}" WHERE event_name IN ("repo.delete", "repo.rename") '
-            f"ORDER BY _timestamp",
-        }
-    ],
-    "part3.collection_gap": [
-        {
-            "name": FORGEJO_DAILY,
-            "size": 10000,
-            "sql": f"SELECT host_name AS name, "
-            f"date_format(_timestamp, '%Y-%m-%d', '{{offset}}') AS day, count(*) AS records "
-            f'FROM "{STREAM}" GROUP BY name, day',
         }
     ],
 }
@@ -219,7 +191,7 @@ def _finish(
 
 
 def judge_unauthorized_access(ctx: dict[str, Any]) -> dict[str, Any]:
-    """41번: 미등록 사용자 저장소 접근."""
+    """41번: 미등록 사용자 저장소 접근 (clone/fetch)."""
     instances = _instances(ctx)
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
@@ -237,7 +209,10 @@ def judge_unauthorized_access(ctx: dict[str, Any]) -> dict[str, Any]:
             continue
         user, repo = text(h.get("user")), text(h.get("repo"))
         n = to_int(h.get("count"))
-        if user and repo and n > 0:
+        # 사용자가 '-'면 인증 안 한 요청 (공개 저장소)
+        if not user or user == "-":
+            continue
+        if repo and n > 0:
             access_counts[(inst, user, repo)] = access_counts.get((inst, user, repo), 0) + n
     rows: list[list[Any]] = []
     no_list_repos: set[str] = set()
@@ -262,38 +237,21 @@ def judge_unauthorized_access(ctx: dict[str, Any]) -> dict[str, Any]:
 
 
 def judge_permission_change(ctx: dict[str, Any]) -> dict[str, Any]:
-    """42번: 저장소 권한 변경 이력."""
+    """42번: 저장소 권한 변경 이력 (audit log 미지원)."""
     instances = _instances(ctx)
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
-    res = query(ctx, FORGEJO_PERMISSIONS)
-    err = _handle_query_error(res)
-    if err:
-        return err
-    wanted = set(instances)
-    rows: list[list[Any]] = []
-    for h in res["hits"]:
-        inst = text(h.get("instance"))
-        if inst not in wanted:
-            continue
-        actor, repo, event = text(h.get("actor")), text(h.get("repo")), text(h.get("body"))
-        minute = text(h.get("minute"))
-        if actor and repo:
-            # event_name에서 권한 종류 추론
-            rows.append([inst, repo, actor, minute, event[:100] if event else ""])
-    summary = f"저장소 권한 변경 {len(rows)}건"
-    return _finish(
-        ctx,
-        AUTO,
-        rows,
-        summary,
-        ["인스턴스", "저장소", "변경자", "일시(KST)", "상세"],
-        rows,
+    # Forgejo audit log 미지원
+    return result(
+        UNAVAILABLE,
+        reason=AUDIT_NOT_SUPPORTED,
+        summary="Forgejo가 구조화된 audit log를 지원하지 않아 권한 변경 이력을 감지할 수 없음",
+        rows=[],
     )
 
 
 def judge_off_hours_push(ctx: dict[str, Any]) -> dict[str, Any]:
-    """43번: 업무시간 외 소스코드 push/merge."""
+    """43번: 업무시간 외 소스코드 push."""
     instances = _instances(ctx)
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
@@ -303,8 +261,8 @@ def judge_off_hours_push(ctx: dict[str, Any]) -> dict[str, Any]:
         return err
     cal = Calendar(ctx)
     wanted = set(instances)
-    # (instance, user, repo, branch) -> {kinds, count, stamps}
-    found: dict[tuple[str, str, str, str], dict[str, Any]] = {}
+    # (instance, user, repo) -> {kinds, count, stamps}
+    found: dict[tuple[str, str, str], dict[str, Any]] = {}
     for h in res["hits"]:
         inst = text(h.get("instance"))
         if inst not in wanted:
@@ -316,57 +274,40 @@ def judge_off_hours_push(ctx: dict[str, Any]) -> dict[str, Any]:
         kind = cal.kind(*at)
         if not kind:
             continue
-        user, repo, branch = text(h.get("user")), text(h.get("repo")), text(h.get("branch"))
-        key = (inst, user, repo, branch)
+        user, repo = text(h.get("user")), text(h.get("repo"))
+        if not user or user == "-":
+            continue
+        key = (inst, user, repo)
         e = found.setdefault(key, {"kinds": set(), "count": 0, "stamps": set()})
         e["kinds"].add(kind)
         e["count"] += n
         e["stamps"].add(f"{at[0]} {at[1]:02d}")
     rows: list[list[Any]] = [
-        [inst, user, repo, branch, kinds_label(e["kinds"]), e["count"], when(e["stamps"])]
-        for (inst, user, repo, branch), e in sorted(found.items())
+        [inst, user, repo, kinds_label(e["kinds"]), e["count"], when(e["stamps"])]
+        for (inst, user, repo), e in sorted(found.items())
     ]
-    summary = f"업무시간 외 push/merge {sum(e['count'] for e in found.values())}건(저장소·브랜치 {len(found)}개)"
+    summary = f"업무시간 외 push/merge {sum(e['count'] for e in found.values())}건(저장소 {len(found)}개)"
     return _finish(
         ctx,
         cal.status(),
         rows,
         summary,
-        ["인스턴스", "저장소", "브랜치", "사용자", "구분", "건수", "일시(KST)"],
+        ["인스턴스", "사용자", "저장소", "구분", "건수", "일시(KST)"],
         rows,
     )
 
 
 def judge_force_push(ctx: dict[str, Any]) -> dict[str, Any]:
-    """44번: 강제 push(force push) 감지."""
+    """44번: 강제 push(force push) 감지 (audit log 미지원)."""
     instances = _instances(ctx)
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
-    res = query(ctx, FORGEJO_FORCE_PUSHES)
-    err = _handle_query_error(res)
-    if err:
-        return err
-    wanted = set(instances)
-    rows: list[list[Any]] = []
-    for h in res["hits"]:
-        inst = text(h.get("instance"))
-        if inst not in wanted:
-            continue
-        user, repo, branch = text(h.get("user")), text(h.get("repo")), text(h.get("ref_name", ""))
-        old_commit = text(h.get("old_commit", ""))[:8]
-        new_commit = text(h.get("new_commit", ""))[:8]
-        ts = to_int(h.get("_timestamp"))
-        dt = _format_timestamp(ts)
-        if user and repo:
-            rows.append([inst, repo, branch, user, old_commit, new_commit, dt])
-    summary = f"강제 push {len(rows)}건(기존 이력 덮어쓰기 위험)"
-    return _finish(
-        ctx,
-        AUTO,
-        rows,
-        summary,
-        ["인스턴스", "저장소", "브랜치", "사용자", "이전 커밋", "새 커밋", "일시"],
-        rows,
+    # Forgejo HTTP log에서 force push 감지 불가
+    return result(
+        UNAVAILABLE,
+        reason=AUDIT_NOT_SUPPORTED,
+        summary="Forgejo가 구조화된 audit log를 지원하지 않아 강제 push를 감지할 수 없음",
+        rows=[],
     )
 
 
@@ -388,7 +329,9 @@ def judge_push_burst(ctx: dict[str, Any]) -> dict[str, Any]:
         if inst not in wanted:
             continue
         user, t, n = text(h.get("user")), minute_of(h.get("minute")), to_int(h.get("pushes"))
-        if user and t is not None and n > 0:
+        if not user or user == "-":
+            continue
+        if t is not None and n > 0:
             series.setdefault((inst, user), []).append((t, n))
     rows: list[list[Any]] = []
     for (inst, user), points in sorted(series.items()):
@@ -408,37 +351,16 @@ def judge_push_burst(ctx: dict[str, Any]) -> dict[str, Any]:
 
 
 def judge_repo_deletion(ctx: dict[str, Any]) -> dict[str, Any]:
-    """46번: 저장소 삭제·이름 변경."""
+    """46번: 저장소 삭제·이름 변경 (audit log 미지원)."""
     instances = _instances(ctx)
     if not instances:
         return result(UNAVAILABLE, reason=NOT_CONFIGURED)
-    res = query(ctx, FORGEJO_REPO_CHANGES)
-    err = _handle_query_error(res)
-    if err:
-        return err
-    wanted = set(instances)
-    rows: list[list[Any]] = []
-    deletions = 0
-    for h in res["hits"]:
-        inst = text(h.get("instance"))
-        if inst not in wanted:
-            continue
-        actor, repo, event = text(h.get("actor")), text(h.get("repo")), text(h.get("event_name"))
-        ts = to_int(h.get("_timestamp"))
-        dt = _format_timestamp(ts)
-        if actor and repo:
-            event_label = "삭제" if "delete" in event else "이름 변경"
-            rows.append([inst, repo, actor, event_label, dt])
-            if "delete" in event:
-                deletions += 1
-    summary = f"저장소 삭제 {deletions}건, 이름 변경 {len(rows) - deletions}건"
-    return _finish(
-        ctx,
-        AUTO,
-        rows,
-        summary,
-        ["인스턴스", "저장소", "실행자", "종류", "일시"],
-        rows,
+    # Forgejo HTTP log에서 저장소 삭제/이름 변경 감지 불가
+    return result(
+        UNAVAILABLE,
+        reason=AUDIT_NOT_SUPPORTED,
+        summary="Forgejo가 구조화된 audit log를 지원하지 않아 저장소 삭제·이름 변경을 감지할 수 없음",
+        rows=[],
     )
 
 
