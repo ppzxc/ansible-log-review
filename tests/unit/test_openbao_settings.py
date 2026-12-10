@@ -238,7 +238,7 @@ def test_load_log_review_targets_reads_enabled_assets_from_openbao():
     """log_review.enabled=true 인 Asset을 그룹별로 분류한다."""
     with FakeOpenBao(_with_log_review_targets(), approle=True) as bao:
         targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
-    
+
     # hosts: host-a, host-b (type=SERVER, group=host)
     assert sorted(targets["hosts"]) == ["host-a", "host-b"]
     # fortigate: ns0380, ns0399 (type=FIREWALL, group=fortigate)
@@ -253,7 +253,7 @@ def test_load_log_review_targets_ignores_disabled_assets():
     """log_review.enabled=false 인 Asset은 포함하지 않는다."""
     with FakeOpenBao(_with_log_review_targets(), approle=True) as bao:
         targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
-    
+
     # host-c는 enabled=false 이므로 포함되지 않음
     assert "host-c" not in targets["hosts"]
     assert "host-c" not in targets["devices"]
@@ -263,7 +263,7 @@ def test_load_log_review_targets_ignores_assets_without_log_review_field():
     """log_review 필드가 없는 Asset은 포함하지 않는다."""
     with FakeOpenBao(_with_log_review_targets(), approle=True) as bao:
         targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
-    
+
     # host-d는 log_review 필드가 없음
     assert "host-d" not in targets["hosts"]
 
@@ -274,7 +274,7 @@ def test_load_log_review_targets_returns_empty_when_no_assets_doc():
     # log_review_assets 문서 없이
     with FakeOpenBao(store, approle=True) as bao:
         targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
-    
+
     assert targets == {"hosts": [], "devices": [], "fortigate": [], "switch": [], "host": []}
 
 
@@ -296,5 +296,5 @@ def test_load_log_review_targets_skips_invalid_asset_names():
     })
     with FakeOpenBao(store, approle=True) as bao:
         targets = load_log_review_targets(Reader({"addr": bao.url}, env=ENV))
-    
+
     assert sorted(targets["hosts"]) == ["another-valid", "valid-host"]

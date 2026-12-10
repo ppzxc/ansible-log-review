@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import pytest
-
 from ansible_collections.ppzxc.log_review.plugins.module_utils import forgejo
 from ansible_collections.ppzxc.log_review.plugins.module_utils.items import (
     AUTO,

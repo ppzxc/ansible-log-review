@@ -32,7 +32,11 @@ from ansible.errors import AnsibleLookupError
 from ansible.plugins.lookup import LookupBase
 from ansible.utils.display import Display
 from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao import OpenBaoError, Reader
-from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import load_account_names, load_settings, load_log_review_targets
+from ansible_collections.ppzxc.log_review.plugins.module_utils.openbao_settings import (
+    load_account_names,
+    load_log_review_targets,
+    load_settings,
+)
 
 display = Display()
 
