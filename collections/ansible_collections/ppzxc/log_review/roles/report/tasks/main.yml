@@ -79,6 +79,12 @@
                  },
                  'log_management': log_review_log_management,
                  'previous_signed_copy': log_review_previous_signed | default(none),
+                  'forgejo': {
+                    'instances': groups['log_review_forgejo'] | default([]),
+                    'developers': _ref.forgejo_developers | default([]),
+                    'push_threshold': log_review_push_threshold | default(10),
+                    'push_window_minutes': log_review_push_window_minutes | default(10),
+                  },
                  'sources': {
                    'reference': log_review_reference,
                    'managed_addresses': _targets | ppzxc.log_review.log_review_managed_addresses(hostvars, log_review_asset_addresses),

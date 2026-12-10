@@ -10,6 +10,39 @@ import pytest
 from ansible_collections.ppzxc.log_review.plugins.module_utils import forgejo
 
 
+def _forgejo_hit(
+    instance: str,
+    user: str,
+    repo: str,
+    event: str,
+    minute: str | None = None,
+    hour: str | None = None,
+    use_pipeline: bool = True,
+    body: str | None = None,
+) -> dict:
+    """Forgejo 쿼리 결과를 만드는 헬퍼."""
+    result: dict = {"instance": instance}
+
+    # 파이프라인 필드 추가
+    if use_pipeline:
+        result["forgejo_user"] = user
+        result["forgejo_repo"] = repo
+        result["forgejo_event"] = event
+
+    # body 필드 생성 (파이프라인 미적용 시 사용)
+    if body is None:
+        git_path = f"/{repo}.git/git-{event.replace('_', '-')}-pack"
+        body = f'192.0.2.1 - {user} [15/Oct/2026:10:00:00 +0000] "POST {git_path} HTTP/1.1" 200 100'
+    result["body"] = body
+
+    if minute:
+        result["minute"] = minute
+    if hour:
+        result["hour"] = hour
+
+    return result
+
+
 @pytest.mark.spec("FGJ-009")
 def test_forgejo_golden_unauthorized_access():
     """41번: 미등록 사용자 저장소 접근 golden 테스트."""
@@ -18,34 +51,10 @@ def test_forgejo_golden_unauthorized_access():
             forgejo.FORGEJO_ACCESSES: {
                 "ok": True,
                 "hits": [
-                    {
-                        "instance": "git001",
-                        "user": "alice",
-                        "repo": "team/backend",
-                        "minute": "2026-10-15 10:00",
-                        "count": 5,
-                    },
-                    {
-                        "instance": "git001",
-                        "user": "bob",
-                        "repo": "team/backend",
-                        "minute": "2026-10-15 11:00",
-                        "count": 3,
-                    },
-                    {
-                        "instance": "git001",
-                        "user": "charlie",
-                        "repo": "team/backend",
-                        "minute": "2026-10-15 12:00",
-                        "count": 2,
-                    },
-                    {
-                        "instance": "git001",
-                        "user": "alice",
-                        "repo": "team/frontend",
-                        "minute": "2026-10-16 09:00",
-                        "count": 7,
-                    },
+                    _forgejo_hit("git001", "alice", "team/backend", "clone_fetch", minute="2026-10-15 10:00"),
+                    _forgejo_hit("git001", "bob", "team/backend", "clone_fetch", minute="2026-10-15 11:00"),
+                    _forgejo_hit("git001", "charlie", "team/backend", "clone_fetch", minute="2026-10-15 12:00"),
+                    _forgejo_hit("git001", "alice", "team/frontend", "clone_fetch", minute="2026-10-16 09:00"),
                 ],
             },
             forgejo.FORGEJO_DAILY: {"ok": True, "hits": []},
@@ -76,6 +85,7 @@ def test_forgejo_golden_permission_change_unavailable():
         "settings": {"forgejo": {"instances": ["git001"]}},
         "collection_gap": set(),
         "period": {"days": ["2026-10-01", "2026-10-31"], "month": "2026-10"},
+        "results": {},
     }
     r = forgejo.judge_permission_change(ctx)
     assert r["status"] == "unavailable"
@@ -89,6 +99,7 @@ def test_forgejo_golden_force_push_unavailable():
         "settings": {"forgejo": {"instances": ["git001"]}},
         "collection_gap": set(),
         "period": {"days": ["2026-10-01", "2026-10-31"], "month": "2026-10"},
+        "results": {},
     }
     r = forgejo.judge_force_push(ctx)
     assert r["status"] == "unavailable"

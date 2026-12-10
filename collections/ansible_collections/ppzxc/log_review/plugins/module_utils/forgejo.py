@@ -10,10 +10,15 @@ ISMS-P 2.8.5 기준에 따라 Forgejo(Git 서버) 로그를 점검한다.
 
 엔진: `plugins/module_utils/forgejo.py`. OpenObserve `app_logs` 스트림을 조회한다.
 Forgejo HTTP access log를 파싱하여 Git 이벤트를 감지한다.
+
+Graceful Degradation:
+- OpenObserve 파이프라인에서 파싱된 필드(forgejo_user, forgejo_repo, forgejo_event)가 있으면 사용
+- 없으면 body에서 Python으로 파싱
 """
 
 from __future__ import annotations
 
+import re
 from collections.abc import Callable
 from datetime import UTC, datetime
 from typing import Any
@@ -68,47 +73,111 @@ FORGEJO_PUSHES = "forgejo_pushes"
 FORGEJO_PUSH_MINUTELY = "forgejo_push_minutely"
 FORGEJO_DAILY = "forgejo_daily"
 
-# HTTP log에서 저장소 추출용 정규식 패턴
-# URL: /owner/repo.git/git-upload-pack 또는 /owner/repo/git-upload-pack
-REPO_PATTERN = r"/([^/]+/[^/.]+)(?:\.git)?/(?:git-upload-pack|git-receive-pack)"
+# HTTP access log 정규식 패턴
+# 형식: 192.0.2.1 - username [08/Dec/2026:03:01:27 +0000] "POST /owner/repo.git/git-receive-pack HTTP/1.1" 200 50
+HTTP_LOG_PATTERN = re.compile(
+    r"^(?P<ip>\S+) - (?P<user>\S+) \[(?P<time>[^\]]+)\] "
+    r'"(?P<method>\S+) (?P<path>\S+) (?P<proto>[^"]+)" '
+    r"(?P<status>\d+) (?P<size>\d+)"
+)
 
+# Git URL 패턴: /owner/repo.git/git-upload-pack 또는 /owner/repo/git-upload-pack
+GIT_URL_PATTERN = re.compile(r"/(?P<repo>[^/]+/[^/.]+)(?:\.git)?/(?P<event>git-upload-pack|git-receive-pack)")
+
+
+def _parse_http_log(body: str) -> dict[str, str] | None:
+    """HTTP access log에서 사용자, 저장소, 이벤트 추출.
+
+    Args:
+        body: HTTP access log 문자열
+
+    Returns:
+        파싱된 dict {user, repo, event} 또는 None (파싱 실패)
+    """
+    if not body:
+        return None
+
+    # HTTP log 전체 파싱
+    match = HTTP_LOG_PATTERN.match(body)
+    if not match:
+        return None
+
+    user = match.group("user")
+    path = match.group("path")
+
+    # Git URL에서 저장소와 이벤트 추출
+    git_match = GIT_URL_PATTERN.search(path)
+    if not git_match:
+        return None
+
+    repo = git_match.group("repo")
+    event_type = git_match.group("event")
+
+    # 이벤트 타입 매핑
+    event = "clone_fetch" if event_type == "git-upload-pack" else "push"
+
+    return {"user": user, "repo": repo, "event": event}
+
+
+def _extract_from_hit(hit: dict[str, Any]) -> dict[str, str] | None:
+    """쿼리 결과에서 사용자, 저장소, 이벤트 추출 (Graceful Degradation).
+
+    1. 파이프라인 필드(forgejo_user, forgejo_repo, forgejo_event)가 있으면 사용
+    2. 없으면 body에서 Python으로 파싱
+
+    Args:
+        hit: 쿼리 결과 row
+
+    Returns:
+        파싱된 dict {user, repo, event} 또는 None
+    """
+    # 파이프라인 필드 확인
+    user = text(hit.get("forgejo_user"))
+    repo = text(hit.get("forgejo_repo"))
+    event = text(hit.get("forgejo_event"))
+
+    if user and repo and event:
+        return {"user": user, "repo": repo, "event": event}
+
+    # body에서 파싱
+    body = text(hit.get("body"))
+    return _parse_http_log(body)
+
+
+# 쿼리: body 전체를 가져와서 Python에서 파싱
+# 파이프라인이 적용되면 forgejo_user, forgejo_repo, forgejo_event 필드 사용
 QUERIES: dict[str, list[dict[str, Any]]] = {
     "part4.unauthorized_access": [
         {
             "name": FORGEJO_ACCESSES,
             "size": 50000,
-            "sql": f"SELECT host_name AS instance, "
-            f"regexp_matches(body, '^(\\\\S+) -(\\\\S+)- ', 'g')[2] AS user, "
-            f"regexp_matches(body, '{REPO_PATTERN}', 'g')[1] AS repo, "
-            f"{MINUTE} AS minute, count(*) AS count "
+            "sql": f'SELECT host_name AS instance, body, '
+            f"forgejo_user, forgejo_repo, forgejo_event, "
+            f"{MINUTE} AS minute "
             f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
-            f"AND body LIKE '%git-upload-pack%' "
-            f"GROUP BY instance, user, repo, minute",
+            f"AND (body LIKE '%git-upload-pack%' OR forgejo_event = 'clone_fetch')",
         }
     ],
     "part4.off_hours_push": [
         {
             "name": FORGEJO_PUSHES,
             "size": 50000,
-            "sql": f"SELECT host_name AS instance, "
-            f"regexp_matches(body, '^(\\\\S+) -(\\\\S+)- ', 'g')[2] AS user, "
-            f"regexp_matches(body, '{REPO_PATTERN}', 'g')[1] AS repo, "
-            f"{HOUR} AS hour, count(*) AS count "
+            "sql": f'SELECT host_name AS instance, body, '
+            f"forgejo_user, forgejo_repo, forgejo_event, "
+            f"{HOUR} AS hour "
             f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
-            f"AND body LIKE '%git-receive-pack%' "
-            f"GROUP BY instance, user, repo, hour",
+            f"AND (body LIKE '%git-receive-pack%' OR forgejo_event = 'push')",
         }
     ],
     "part4.push_burst": [
         {
             "name": FORGEJO_PUSH_MINUTELY,
             "size": 50000,
-            "sql": f"SELECT host_name AS instance, "
-            f"regexp_matches(body, '^(\\\\S+) -(\\\\S+)- ', 'g')[2] AS user, "
-            f"{MINUTE} AS minute, count(*) AS pushes "
+            "sql": f'SELECT host_name AS instance, body, '
+            f"forgejo_user, forgejo_event, "
+            f"{MINUTE} AS minute "
             f'FROM "{STREAM}" WHERE service_name = \'{SERVICE}\' '
-            f"AND body LIKE '%git-receive-pack%' "
-            f"GROUP BY instance, user, minute",
+            f"AND (body LIKE '%git-receive-pack%' OR forgejo_event = 'push')",
         }
     ],
 }
@@ -207,13 +276,23 @@ def judge_unauthorized_access(ctx: dict[str, Any]) -> dict[str, Any]:
         inst = text(h.get("instance"))
         if inst not in wanted:
             continue
-        user, repo = text(h.get("user")), text(h.get("repo"))
-        n = to_int(h.get("count"))
+
+        # Graceful Degradation: 파이프라인 필드 또는 body 파싱
+        parsed = _extract_from_hit(h)
+        if not parsed:
+            continue
+
+        user, repo = parsed["user"], parsed["repo"]
+        if parsed["event"] != "clone_fetch":
+            continue
+
         # 사용자가 '-'면 인증 안 한 요청 (공개 저장소)
         if not user or user == "-":
             continue
-        if repo and n > 0:
-            access_counts[(inst, user, repo)] = access_counts.get((inst, user, repo), 0) + n
+
+        if repo:
+            access_counts[(inst, user, repo)] = access_counts.get((inst, user, repo), 0) + 1
+
     rows: list[list[Any]] = []
     no_list_repos: set[str] = set()
     for (inst, user, repo), n in sorted(access_counts.items()):
@@ -268,20 +347,31 @@ def judge_off_hours_push(ctx: dict[str, Any]) -> dict[str, Any]:
         if inst not in wanted:
             continue
         at = hour_of(h.get("hour"))
-        n = to_int(h.get("count"))
-        if not at or n <= 0:
+        if not at:
             continue
+
+        # Graceful Degradation: 파이프라인 필드 또는 body 파싱
+        parsed = _extract_from_hit(h)
+        if not parsed:
+            continue
+
+        user, repo = parsed["user"], parsed["repo"]
+        if parsed["event"] != "push":
+            continue
+
+        if not user or user == "-":
+            continue
+
         kind = cal.kind(*at)
         if not kind:
             continue
-        user, repo = text(h.get("user")), text(h.get("repo"))
-        if not user or user == "-":
-            continue
+
         key = (inst, user, repo)
         e = found.setdefault(key, {"kinds": set(), "count": 0, "stamps": set()})
         e["kinds"].add(kind)
-        e["count"] += n
+        e["count"] += 1
         e["stamps"].add(f"{at[0]} {at[1]:02d}")
+
     rows: list[list[Any]] = [
         [inst, user, repo, kinds_label(e["kinds"]), e["count"], when(e["stamps"])]
         for (inst, user, repo), e in sorted(found.items())
@@ -328,11 +418,23 @@ def judge_push_burst(ctx: dict[str, Any]) -> dict[str, Any]:
         inst = text(h.get("instance"))
         if inst not in wanted:
             continue
-        user, t, n = text(h.get("user")), minute_of(h.get("minute")), to_int(h.get("pushes"))
+
+        # Graceful Degradation: 파이프라인 필드 또는 body 파싱
+        parsed = _extract_from_hit(h)
+        if not parsed:
+            continue
+
+        user = parsed["user"]
+        if parsed["event"] != "push":
+            continue
+
         if not user or user == "-":
             continue
-        if t is not None and n > 0:
-            series.setdefault((inst, user), []).append((t, n))
+
+        t = minute_of(h.get("minute"))
+        if t is not None:
+            series.setdefault((inst, user), []).append((t, 1))
+
     rows: list[list[Any]] = []
     for (inst, user), points in sorted(series.items()):
         worst, start = worst_window(points, window)
