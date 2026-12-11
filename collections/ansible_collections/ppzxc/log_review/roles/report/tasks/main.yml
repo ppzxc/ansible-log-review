@@ -37,13 +37,18 @@
           {%- set from_openbao = log_review_collection_targets | default({}, true) -%}
           {{ from_openbao.switch | default(groups['log_review_switches'] | default([])) }}
         # 호스트별 등록 계정 이름(비밀 없음): 인벤토리 accounts + OpenBao 선언 문서의 이름. 둘 다 없으면 none(선언 없음, root만 허용 아님).
+        # OpenBao 모드에서는 log_review_collection_targets.hosts와 _ref.host_accounts에서 호스트 목록을 가져옴
         _account_src: >-
           {%- set d = {} -%}
-          {%- for h in groups['log_review_hosts'] | default([]) -%}
-          {%- set hv = hostvars[h] -%}
-          {%- set names = (log_review_account_names | default({})).get(h) -%}
+          {%- set inventory_hosts = groups['log_review_hosts'] | default([]) -%}
+          {%- set openbao_hosts = (_ref.host_accounts.keys() | default([]) | list) if _ref is mapping and _ref.host_accounts is defined else [] -%}
+          {%- set all_hosts = (inventory_hosts + openbao_hosts) | unique | list -%}
+          {%- for h in all_hosts -%}
+          {%- set hv = hostvars[h] if h in hostvars else {} -%}
+          {%- set names = (_ref.host_accounts | default({})).get(h) if _ref is mapping and _ref.host_accounts is defined else (log_review_account_names | default({})).get(h) -%}
+          {%- set inv_accounts = ((hv.accounts | default([])) + ((names | default([], true)) if names is not none else [])) if (hv.accounts is defined or names is not none) else none -%}
           {%- set _ = d.update({h: {
-                'accounts': ((hv.accounts | default([])) + (names | default([], true))) if (hv.accounts is defined or names is not none) else none,
+                'accounts': inv_accounts,
                 'admin_users': hv.admin_users | default([]),
                 'bootstrap': hv.bootstrap_account | default(''),
                 'agents_only': h in (groups['log_review_agents_only'] | default([]))}}) -%}
