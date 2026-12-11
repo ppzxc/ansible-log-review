@@ -80,10 +80,18 @@
                  'log_management': log_review_log_management,
                  'previous_signed_copy': log_review_previous_signed | default(none),
                   'forgejo': {
-                    'instances': groups['log_review_forgejo'] | default([]),
-                    'developers': _ref.forgejo_developers | default([]),
-                    'push_threshold': log_review_push_threshold | default(10),
-                    'push_window_minutes': log_review_push_window_minutes | default(10),
+                    'instances': (_ref.forgejo.instances | default([]))
+                      if _ref.forgejo is defined
+                      else (groups['log_review_forgejo'] | default([])),
+                    'developers': (_ref.forgejo.developers | default([]))
+                      if _ref.forgejo is defined
+                      else (_ref.forgejo_developers | default([])),
+                    'push_threshold': (_ref.forgejo.push_threshold | default(10))
+                      if _ref.forgejo is defined
+                      else (log_review_push_threshold | default(10)),
+                    'push_window_minutes': (_ref.forgejo.push_window_minutes | default(10))
+                      if _ref.forgejo is defined
+                      else (log_review_push_window_minutes | default(10)),
                   },
                  'sources': {
                    'reference': log_review_reference,
