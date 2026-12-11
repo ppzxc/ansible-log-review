@@ -157,7 +157,7 @@
   <div class="criteria">
     <h3>이번 자동 점검에 쓴 기준</h3>
     <table class="rows">
-      <tbody>{% for c in m.criteria %}<tr><th>{{ c.no }}번 {{ c.title | e }}</th><td>{{ c.criterion | e }}</td></tr>{% endfor %}</tbody>
+      <tbody>{% for c in m.criteria %}<tr><th>{{ c.title | e }}</th><td>{{ c.criterion | e }}</td></tr>{% endfor %}</tbody>
     </table>
   </div>
 {%- endif %}

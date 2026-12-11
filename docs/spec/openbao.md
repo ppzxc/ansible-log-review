@@ -44,7 +44,7 @@ KV v2, 읽기(`read`)만 필요하다(쓰기·`list` 없음). 정책 자체는 i
 {
   "normal_sources": [...],
   "forgejo": {
-    "instances": ["ns0266"],
+    "instances": ["git001"],
     "developers": [
       {"repo": "research-institute/idc-access", "users": ["idc-ledger-bot", "forgejo-actions"]}
     ],
