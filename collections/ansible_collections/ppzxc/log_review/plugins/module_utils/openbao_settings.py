@@ -80,7 +80,7 @@ def config_problems(doc: Any) -> list[str]:
     out = [
         f"알 수 없는 키: {k}"
         for k in sorted(
-            set(doc) - {*ADDRESS_LISTS, "personal_info_systems", "device_admin_accounts", "holidays", "host_accounts"}
+            set(doc) - {*ADDRESS_LISTS, "personal_info_systems", "device_admin_accounts", "holidays", "host_accounts", "forgejo"}
         )
     ]
     out += _holiday_problems(doc.get("holidays", {})) + _host_account_problems(doc.get("host_accounts", {}))
@@ -100,6 +100,46 @@ def config_problems(doc: Any) -> list[str]:
             ok and isinstance(item["device"], str) and DEVICE.match(item["device"]) and _unique_texts(item["accounts"])
         ):
             out.append(f"device_admin_accounts[{i}]는 device(ns<번호>)와 중복 없는 accounts 목록이어야 합니다")
+    # Forgejo 설정 검증
+    out += _forgejo_problems(doc.get("forgejo", {}))
+    return out
+
+
+def _forgejo_problems(forgejo: Any) -> list[str]:
+    """Forgejo 설정 검증."""
+    if not forgejo:
+        return []
+    if not isinstance(forgejo, dict):
+        return ["forgejo는 맵이어야 합니다"]
+    out: list[str] = []
+    unknown = sorted(str(k) for k in forgejo if str(k) not in FORGEJO_KEYS)
+    if unknown:
+        out.append(f"forgejo에 알 수 없는 키: {unknown}")
+    # instances 검증
+    instances = forgejo.get("instances", [])
+    if not isinstance(instances, list):
+        out.append("forgejo.instances는 목록이어야 합니다")
+    elif not all(isinstance(i, str) and i for i in instances):
+        out.append("forgejo.instances는 비어 있지 않은 문자열 목록이어야 합니다")
+    # developers 검증
+    developers = forgejo.get("developers", [])
+    if not isinstance(developers, list):
+        out.append("forgejo.developers는 목록이어야 합니다")
+    else:
+        for i, entry in enumerate(developers):
+            if not isinstance(entry, dict):
+                out.append(f"forgejo.developers[{i}]는 맵이어야 합니다")
+                continue
+            if not (isinstance(entry.get("repo"), str) and entry["repo"]):
+                out.append(f"forgejo.developers[{i}].repo가 비었거나 없습니다")
+            users = entry.get("users", [])
+            if not isinstance(users, list) or not all(isinstance(u, str) and u for u in users):
+                out.append(f"forgejo.developers[{i}].users는 비어 있지 않은 문자열 목록이어야 합니다")
+    # push_threshold, push_window_minutes 검증
+    for key in ("push_threshold", "push_window_minutes"):
+        val = forgejo.get(key)
+        if val is not None and (not isinstance(val, int) or val < 1):
+            out.append(f"forgejo.{key}는 1 이상의 정수여야 합니다")
     return out
 
 
@@ -149,6 +189,9 @@ def asset_addresses(reader: Reader, hosts: list[str]) -> dict[str, list[str]]:
 # Log Review 대상을 읽기 위한 KV 경로 목록 (모든 자산을遍历하기 위해)
 # 실제運用에서는 자산을 리스트로 관리하는 문서가 있다면 그걸を使う
 ASSET_LIST_DOC = "inventory/config/log_review_assets"
+
+# Forgejo 설정 키 (스키마와 일치)
+FORGEJO_KEYS = frozenset({"instances", "developers", "push_threshold", "push_window_minutes"})
 
 
 def _load_asset_list(reader: Reader) -> list[str]:

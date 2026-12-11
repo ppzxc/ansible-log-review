@@ -141,6 +141,58 @@
         },
         "uniqueItems": true
       }
+    },
+    "forgejo": {
+      "type": "object",
+      "description": "Forgejo(Git 서버) 설정 (4부). 공개 저장소에 둘 수 없어 문서에 둔다.",
+      "properties": {
+        "instances": {
+          "type": "array",
+          "description": "Forgejo 인스턴스 관리번호 목록",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "developers": {
+          "type": "array",
+          "description": "저장소별 등록된 개발자 목록 (41번)",
+          "items": {
+            "type": "object",
+            "properties": {
+              "repo": {
+                "type": "string",
+                "minLength": 1,
+                "description": "저장소 경로 (owner/repo)"
+              },
+              "users": {
+                "type": "array",
+                "items": {
+                  "type": "string",
+                  "minLength": 1
+                },
+                "uniqueItems": true,
+                "description": "등록된 개발자 ID 목록"
+              }
+            },
+            "required": ["repo", "users"],
+            "additionalProperties": false
+          }
+        },
+        "push_threshold": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 10,
+          "description": "과도한 push 임곗값 (45번)"
+        },
+        "push_window_minutes": {
+          "type": "integer",
+          "minimum": 1,
+          "default": 10,
+          "description": "과도한 push 판정 윈도우(분) (45번)"
+        }
+      },
+      "additionalProperties": false
     }
   },
   "required": [

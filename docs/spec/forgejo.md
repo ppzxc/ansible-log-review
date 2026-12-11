@@ -28,9 +28,9 @@ Forgejo audit log 기능(issue #6982)이 구현되면 42, 44, 46번도 자동 �
 
 | 입력 | 인벤토리·환경 | OpenBao 모드 |
 |-----|--------------|--------------|
-| Forgejo 인스턴스 | 인벤토리 그룹 `log_review_forgejo`(관리번호 목록) | Asset 문서 `inventory/assets/<이름>` |
-| 등록된 개발자 목록 | 기준 목록 문서 `log_review_reference.forgejo_developers`(`[{repo, users}]`) | 같음 |
-| 과도한 push 임곗값 | `log_review_push_threshold`(기본 10회), `log_review_push_window_minutes`(기본 10분) | 인벤토리 변수 |
+| Forgejo 인스턴스 | 인벤토리 그룹 `log_review_forgejo`(관리번호 목록) | `inventory/config/log_review`의 `forgejo.instances` |
+| 등록된 개발자 목록 | 기준 목록 문서 `log_review_reference.forgejo_developers`(`[{repo, users}]`) | `inventory/config/log_review`의 `forgejo.developers` |
+| 과도한 push 임곗값 | `log_review_push_threshold`(기본 10회), `log_review_push_window_minutes`(기본 10분) | `inventory/config/log_review`의 `forgejo.push_threshold`, `forgejo.push_window_minutes` |
 | 업무시간·공휴일 | `log_review_business_hours`(기본 8~20시), `log_review_holidays` | accounts.md와 같음 |
 
 ## 규칙
