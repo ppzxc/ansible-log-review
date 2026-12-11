@@ -26,7 +26,7 @@ from ansible_collections.ppzxc.log_review.plugins.module_utils import openbao_ht
 DEFAULT_NAMESPACE = "infra"
 MOUNTS = ("inventory", "secrets")
 TIMEOUT = 5
-ROLE_ENV, SECRET_ENV = "VAULT_ROLE_ID", "VAULT_SECRET_ID"
+ROLE_ENV, SECRET_ENV, TOKEN_ENV = "VAULT_ROLE_ID", "VAULT_SECRET_ID", "VAULT_TOKEN"
 CONFIG_KEYS = frozenset({"addr", "namespace", "validate_certs", "cacert"})
 CREDENTIAL_KEYS = frozenset({"role_id", "secret_id", "token", "vault_role_id", "vault_secret_id", "vault_token"})
 
@@ -82,9 +82,17 @@ class Reader:
 
     def token(self) -> str:
         if not self._token:
+            # 1. 환경 변수 VAULT_TOKEN이 있으면 그대로 사용
+            tok = self.env.get(TOKEN_ENV, "")
+            if tok:
+                self._token = str(tok)
+                return self._token
+            # 2. AppRole 로그인
             role, secret = self.env.get(ROLE_ENV, ""), self.env.get(SECRET_ENV, "")
             if not (role and secret):
-                raise OpenBaoError(f"OpenBao 인증 정보가 없습니다(AppRole: 환경 변수 {ROLE_ENV}와 {SECRET_ENV})")
+                raise OpenBaoError(
+                    f"OpenBao 인증 정보가 없습니다(환경 변수 {TOKEN_ENV} 또는 AppRole: {ROLE_ENV}와 {SECRET_ENV})"
+                )
             req = urllib.request.Request(
                 self.addr + "/v1/auth/approle/login",
                 data=json.dumps({"role_id": role, "secret_id": secret}).encode(),
